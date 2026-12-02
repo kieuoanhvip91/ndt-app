@@ -399,7 +399,7 @@ window.lockIdea=async code=>{const b=$('#l_brief').value.trim(), u=$('#l_ref').v
   const r=await q(sb.rpc('lock_idea',{p_idea:code,p_brief:b,p_name:$('#l_name').value.trim()||null,p_ref:u||null})); closeLayer(); toast('Đã tạo '+r.code+' 🎉'); await load(); render(); openP(r.id); };
 window.produceNow=async code=>{const p=S.data.projects.find(x=>x.code===code);
   if(['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved'].includes(p.stage)) await q(sb.rpc('set_stage',{p_code:code,p_stage:'Scriptwriting'}));
-  await load(); render(); openP(p.id,'sc');
+  await load(); render(); await openP(p.id,'sc');
   promptModal('🎬 Script Lab · '+code, fill(SCRIPT_PROMPT,{video_id:code,approved_creative_brief:p.brief}),
    'Mở chat MỚI trong Project, dán vào. Khi chị xác nhận “ĐÃ DUYỆT KỊCH BẢN”, nhắn Trợ lý hoặc bấm Chốt kịch bản ở tab Kịch bản; video tự vào hàng chờ quay.'); };
 
