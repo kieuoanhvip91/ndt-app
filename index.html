@@ -1,17 +1,20 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Người đọc tí hon · Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --primary:#5756E8;--primary-50:#EEEEFD;--coral:#FF786B;--coral-50:#FFF0EE;--mint:#39C6A5;--mint-50:#E6F8F3;
-  --sun:#FFD166;--sun-50:#FFF7E0;--bg:#F7F8FC;--surface:#fff;--text:#20243A;--muted:#858BA0;--line:#E8EAF3;
+  /* Design tokens – brAIn: Deep Purple · Bright Orange · Soft Mint · Warm Yellow · Warm Ivory */
+  --brand:#3D2C58;--brand-50:#EFEBF5;--action:#FF892C;--action-dk:#E8701A;--action-50:#FFF1E5;
+  --mint:#9BD9D1;--mint-dk:#2E8C80;--mint-50:#E8F6F3;--sun:#F2D77D;--sun-dk:#9A7410;--sun-50:#FBF4DB;
+  --primary:var(--brand);--primary-50:var(--brand-50);--coral:var(--action);--coral-50:var(--action-50);
+  --bg:#FAF6EF;--surface:#fff;--text:#3D2C58;--muted:#837A8D;--line:#ECE5DA;
   --ok:#22B07D;--prog:#3B82F6;--wait:#F59E0B;--block:#EF4444;--neutral:#9AA0B4;
-  --r-sm:10px;--r:16px;--r-lg:22px;--sh:0 1px 2px rgba(32,36,58,.04),0 6px 20px rgba(32,36,58,.06);
-  --sh-hi:0 10px 30px rgba(87,86,232,.18);--sp:16px;--font:'Be Vietnam Pro',system-ui,sans-serif;
+  --r-sm:10px;--r:16px;--r-lg:22px;--sh:0 1px 2px rgba(61,44,88,.05),0 4px 14px rgba(61,44,88,.06);
+  --sh-hi:0 8px 24px rgba(61,44,88,.14);--sp:16px;--font:'Be Vietnam Pro',system-ui,sans-serif;
 }
 *{box-sizing:border-box}html,body{margin:0}body{font:14.5px/1.5 var(--font);color:var(--text);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -21,10 +24,10 @@ a{color:var(--primary)}
 .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 .side{background:var(--surface);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
 .brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px}
-.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--coral));display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;box-shadow:var(--sh-hi)}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--brand);display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;box-shadow:var(--sh-hi)}
 .brand b{display:block;font-size:15px}.brand small{color:var(--muted);font-size:12px}
 .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:pointer;color:#4A5068;font-weight:500;border:0;background:none;text-align:left;width:100%;transition:.15s}
-.nav:hover{background:var(--bg)}.nav.on{background:var(--primary-50);color:var(--primary);font-weight:700}
+.nav:hover{background:var(--bg)}.nav.on{background:var(--brand);color:#fff;font-weight:700}
 .nav svg{width:19px;height:19px;flex:none}
 .side .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px}
 .main{padding:28px 34px 80px;max-width:1280px;width:100%}
@@ -35,23 +38,27 @@ a{color:var(--primary)}
 /* components */
 .btn{border:0;border-radius:12px;padding:9px 16px;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:.15s;background:var(--bg);color:var(--text)}
 .btn:hover{transform:translateY(-1px)}.btn:active{transform:none}
-.btn.pri{background:var(--primary);color:#fff;box-shadow:var(--sh-hi)}.btn.coral{background:var(--coral);color:#fff}
+.btn.pri{background:var(--action);color:#fff;box-shadow:0 6px 16px rgba(255,137,44,.28)}.btn.pri:hover{background:var(--action-dk)}.btn.coral{background:var(--coral);color:#fff}
 .btn.ghost{background:transparent;border:1px solid var(--line)}.btn.sm{padding:6px 11px;font-size:13px;border-radius:10px}
 .btn.danger{background:#FDECEC;color:var(--block)}
 .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
 .grid{display:grid;gap:var(--sp)}
 .g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1.4fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
-.stat{position:relative;overflow:hidden;cursor:pointer;transition:.2s}.stat:hover{box-shadow:var(--sh-hi);transform:translateY(-2px)}
-.stat .n{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.stat{position:relative;overflow:hidden;cursor:pointer;transition:.2s;padding:14px 16px}.stat:hover{box-shadow:var(--sh-hi);transform:translateY(-2px)}
+.stat .n{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
 .stat .l{color:var(--muted);font-weight:500}
 .stat .blob{position:absolute;right:-18px;top:-18px;width:86px;height:86px;border-radius:50%;opacity:.16}
-.hero{background:linear-gradient(120deg,var(--primary) 0%,#7B6CF0 55%,var(--coral) 120%);color:#fff;border-radius:var(--r-lg);padding:24px 28px;display:flex;gap:20px;align-items:center;margin-bottom:var(--sp);box-shadow:var(--sh-hi);flex-wrap:wrap}
-.hero h2{margin:0 0 4px;font-size:22px}.hero p{margin:0;opacity:.9}
-.hero .btn{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(6px)}.hero .btn.w{background:#fff;color:var(--primary)}
+.hero{background:var(--brand);color:#fff;border-radius:var(--r-lg);padding:20px 22px;margin-bottom:var(--sp);position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:var(--action);opacity:.22}
+.hero .eyebrow{font-size:11.5px;letter-spacing:.12em;font-weight:700;color:var(--sun)}
+.hero h2{margin:2px 0 4px;font-size:22px}.hero p{margin:0;opacity:.85}
+.hero .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;max-width:380px;position:relative;z-index:1}
+.hero .acts .btn{justify-content:center;width:100%}.hero .btn.ghost2{background:rgba(255,255,255,.12);color:#fff}
+.bar{background:rgba(255,255,255,.18);height:8px;border-radius:9px;margin-top:12px;max-width:380px}.bar>div{background:var(--sun);height:100%;border-radius:9px}
 h3.sec{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
-.code{font-weight:800;color:var(--primary);font-size:12.5px;letter-spacing:.02em}
+.code{font-weight:800;color:var(--action-dk);font-size:12.5px;letter-spacing:.02em}
 .row{display:flex;align-items:center;gap:10px}
 .list>div{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--line)}
 .list>div:last-child{border:0}
@@ -64,7 +71,7 @@ td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.click{cursor:pointer;transition:.12s}tr.click:hover td{background:var(--primary-50)}
 .tabs{display:inline-flex;background:var(--surface);border-radius:14px;padding:4px;box-shadow:var(--sh);gap:2px}
 .tabs button{border:0;background:none;padding:8px 16px;border-radius:10px;font-weight:600;color:var(--muted);cursor:pointer}
-.tabs button.on{background:var(--primary);color:#fff}
+.tabs button.on{background:var(--brand);color:#fff}
 /* kanban */
 .kanban{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px}
 .col{min-width:250px;max-width:250px;background:#EEF0F7;border-radius:var(--r);padding:12px;flex:none}
@@ -93,13 +100,13 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin
 .in:focus{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-50)}
 .pipe{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .pipe span{font-size:11.5px;padding:4px 9px;border-radius:999px;background:#fff;color:var(--muted);border:1px solid var(--line)}
-.pipe span.done{background:var(--mint-50);color:#178A6F;border-color:transparent}
-.pipe span.cur{background:var(--primary);color:#fff;border-color:transparent;box-shadow:var(--sh-hi)}
+.pipe span.done{background:var(--mint-50);color:var(--mint-dk);border-color:transparent}
+.pipe span.cur{background:var(--action);color:#fff;border-color:transparent;box-shadow:var(--sh-hi)}
 .tl{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
 .tl div{position:relative;margin-bottom:12px;font-size:13px}
 .tl div:before{content:'';position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid var(--bg)}
 .chk{width:20px;height:20px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;cursor:pointer;flex:none;background:#fff;transition:.15s}
-.chk.on{background:var(--mint);border-color:var(--mint);color:#fff}
+.chk.on{background:var(--mint-dk);border-color:var(--mint-dk);color:#fff}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:11px 18px;border-radius:12px;z-index:40;font-weight:600;animation:pop .2s;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .toast.err{background:var(--block)}
 /* login */
@@ -107,12 +114,32 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin
 .login .card{width:min(400px,92%);padding:32px;text-align:center;border-radius:var(--r-lg)}
 .login .logo{margin:0 auto 14px;width:56px;height:56px;font-size:26px;border-radius:18px}
 .mtab{display:none}
-@media (max-width:980px){.g4{grid-template-columns:repeat(2,1fr)}.g2,.g3{grid-template-columns:1fr}}
+.g2e{display:grid;gap:var(--sp);grid-template-columns:1fr 1fr}.pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}.pair>*,.g2e>*{min-width:0}
+input[type=time],input[type=date]{min-width:0}
+.pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.pipeline div{background:var(--bg);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
+.pipeline b{display:block;font-size:20px}.pipeline span{font-size:11.5px;color:var(--muted);font-weight:600}
+.topbar{display:flex;gap:10px;align-items:center;margin-bottom:18px}.search{flex:1;position:relative;max-width:420px}
+.search .in{padding-left:36px}.search:before{content:'⌕';position:absolute;left:13px;top:8px;font-size:18px;color:var(--muted)}
+.sres{position:absolute;left:0;right:0;top:46px;background:#fff;border-radius:12px;box-shadow:var(--sh-hi);z-index:12;overflow:hidden}
+.sres div{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line)}.sres div:hover{background:var(--brand-50)}
+.ibtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;position:relative;flex:none}
+.ibtn svg{width:20px;height:20px}.badge{position:absolute;top:-5px;right:-5px;background:var(--action);color:#fff;font-size:11px;font-weight:700;border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.bcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.bcard{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;border-left:4px solid var(--brand)}
+.bcard b{display:block;font-size:15px}.bcard .row{flex-wrap:wrap;margin-top:8px}
+.bcard select{padding:5px 8px;width:auto;font-size:13px}
+.empty .e{width:64px;height:64px;border-radius:50%;background:var(--sun-50);display:grid!important;place-items:center;margin:0 auto 8px}
+.loading{text-align:center;padding:60px;color:var(--muted)}
+@media (max-width:980px){.g4{grid-template-columns:repeat(2,1fr)}.g2,.g3,.g2e{grid-template-columns:1fr}}
 @media (max-width:760px){
-  .app{grid-template-columns:1fr}.side{display:none}.main{padding:18px 14px 90px}
+  .app{grid-template-columns:1fr}.side{display:none}.main{padding:16px 14px calc(84px + env(safe-area-inset-bottom))}
+  .pipeline{grid-template-columns:repeat(5,minmax(56px,1fr));overflow-x:auto}.pipeline b{font-size:17px}
+  .top .tabs{width:100%;overflow-x:auto}.top{gap:10px}.kanban .col{min-width:230px;max-width:230px}
+  .cal{gap:3px}.cal .d{min-height:64px;padding:4px}.ev{font-size:10px;padding:1px 3px}
+  td,th{padding:9px 8px}.drawer{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
   .mtab{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:15;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
-  .mtab button{border:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:10.5px;color:var(--muted);gap:2px;font-weight:600}
-  .mtab button.on{color:var(--primary)}.mtab svg{width:21px;height:21px}
+  .mtab button{border:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);gap:3px;font-weight:600;flex:1;min-width:0;padding:4px 0;white-space:nowrap}
+  .mtab button.on{color:var(--action-dk)}.mtab svg{width:21px;height:21px}
   .hide-m{display:none}.top h1{font-size:22px}
 }
 </style>
@@ -142,7 +169,7 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin
     <div id="navs"></div>
     <div class="foot"><span id="who"></span><br><a href="#" onclick="logout();return false">Đăng xuất</a></div>
   </aside>
-  <main class="main" id="main"></main>
+  <main class="main" id="main"><div class="loading">Đang tải dữ liệu…</div></main>
   <nav class="mtab" id="mtab"></nav>
 </div>
 <div id="layer"></div>
@@ -156,20 +183,21 @@ const OWNER = 'kieuoanh0912@gmail.com';
 const STAGES = ['Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting','Script Review','Script Approved','To Film','Filming','Editing','Quality Check','Ready to Publish','Scheduled','Published'];
 const VI = {'Idea Selected':'Đã chọn ý tưởng','Exploring':'Đang khai thác','Awaiting Owner Feedback':'Chờ chị phản hồi','Angle Approved':'Đã chốt góc','Scriptwriting':'Đang viết KB','Script Review':'Chờ duyệt KB','Script Approved':'KB đã duyệt','To Film':'Chờ quay','Filming':'Đang quay','Editing':'Đang dựng','Quality Check':'Kiểm tra','Ready to Publish':'Sẵn sàng đăng','Scheduled':'Đã lên lịch','Published':'Đã đăng','Paused':'Tạm dừng','Blocked':'Bị chặn'};
 const TONE = s => s==='Published'?'ok': s==='Blocked'?'block': s==='Paused'?'neutral': ['Awaiting Owner Feedback','Script Review','Quality Check'].includes(s)?'wait':'prog';
-const TC = {ok:['#E3F6EE','#178A5E'],prog:['#E6EEFE','#2563EB'],wait:['#FEF3DB','#B45309'],block:['#FDECEC','#C53030'],neutral:['#EFF0F4','#5F6578']};
+const TC = {ok:['#E8F6F3','#2E7D72'],prog:['#EFEBF5','#3D2C58'],wait:['#FBF4DB','#8A6608'],block:['#FDECEC','#B42318'],neutral:['#F1EEEA','#6B6275']};
 const GROUPS = [['Ý tưởng',['Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved']],['Kịch bản',['Scriptwriting','Script Review','Script Approved']],['Quay & dựng',['To Film','Filming','Editing','Quality Check']],['Phát hành',['Ready to Publish','Scheduled']],['Đã đăng',['Published']],['Tạm dừng / chặn',['Paused','Blocked']]];
 const BOOK_ST = ['Want to Read','Reading','Read','Reviewing','Reviewed'];
 const BOOK_VI = {'Want to Read':'Muốn đọc','Reading':'Đang đọc','Read':'Đã đọc','Reviewing':'Đang review','Reviewed':'Đã review'};
-const PRI = {1:['Cao','#FF786B'],2:['Vừa','#5756E8'],3:['Thấp','#858BA0']};
+const PRI = {1:['Cao','#E8701A'],2:['Vừa','#3D2C58'],3:['Thấp','#837A8D']};
 const ICON = {
  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
  queue:'<path d="M4 6h16M4 12h16M4 18h10"/>',
  studio:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/>',
  lib:'<path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/>',
  script:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+ bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
  set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>'};
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
-const PAGES = [['dash','Bảng điều khiển','home'],['queue','Hàng chờ nội dung','queue'],['studio','Xưởng sản xuất','studio'],['lib','Thư viện','lib'],['scripts','Kịch bản','script'],['settings','Cài đặt','set']];
+const PAGES = [['dash','Tổng quan','home'],['queue','Ý tưởng','queue'],['studio','Sản xuất','studio'],['lib','Thư viện','lib'],['scripts','Kịch bản','script'],['settings','Cài đặt','set']];
 
 const S = window.S = {page:'dash', studioView:'kanban', libView:'books', calMonth:null, data:{}};
 const $ = s => document.querySelector(s);
@@ -225,9 +253,21 @@ window.go = p => { S.page=p; render(); scrollTo(0,0); };
 window.render = render;
 function render(){
   $('#navs').innerHTML = PAGES.map(([k,l,i])=>`<button class="nav ${S.page===k?'on':''}" onclick="go('${k}')">${svg(i)}${l}</button>`).join('');
-  $('#mtab').innerHTML = PAGES.map(([k,l,i])=>`<button class="${S.page===k?'on':''}" onclick="go('${k}')">${svg(i)}${l.split(' ')[0]==='Hàng'?'Hàng chờ':l.split(' ').slice(-1)[0]}</button>`).join('');
-  $('#main').innerHTML = ({dash,queue,studio,lib,scripts,settings})[S.page]();
+  // ponytail: mobile 5 tab; Cài đặt nằm ở nút ⚙ trên thanh trên cùng
+  $('#mtab').innerHTML = PAGES.slice(0,5).map(([k,l,i])=>`<button class="${S.page===k?'on':''}" onclick="go('${k}')">${svg(i)}${l}</button>`).join('');
+  const inbox=notifs();
+  $('#main').innerHTML = `<div class="topbar"><div class="search"><input class="in" id="gs" placeholder="Tìm NDT-001 hoặc tên video…" oninput="gsearch(this.value)" autocomplete="off"><div id="gsr"></div></div><div class="grow"></div>
+   <button class="ibtn" title="Thông báo" onclick="openInbox()">${svg('bell')}${inbox.length?`<span class="badge">${inbox.length}</span>`:''}</button>
+   <button class="ibtn" title="Cài đặt" onclick="go('settings')">${svg('set')}</button></div>`+({dash,queue,studio,lib,scripts,settings})[S.page]();
 }
+window.gsearch = v => { v=v.trim().toLowerCase(); const L=v?S.data.projects.filter(p=>(p.code+' '+p.display_name).toLowerCase().includes(v)).slice(0,8):[];
+  $('#gsr').innerHTML = v?`<div class="sres">${L.map(p=>`<div onclick="openP('${p.id}')"><span class="code">${p.code}</span> ${esc(p.display_name)} ${chip(p.stage)}</div>`).join('')||'<div class="muted">Không tìm thấy</div>'}</div>`:''; };
+const notifs = () => { const {projects:P=[],tasks:T=[]}=S.data, t=today();
+  return [...P.filter(p=>['Script Review','Awaiting Owner Feedback'].includes(p.stage)).map(p=>({id:p.id,ic:'📝',t:`${p.code} chờ chị ${p.stage==='Script Review'?'duyệt kịch bản':'phản hồi'}`})),
+          ...T.filter(x=>x.status!=='done'&&x.owner==='Chị'&&x.due_date&&x.due_date<=t).map(x=>({id:x.project_id,ic:x.due_date<t?'⏰':'☀️',t:`${x.due_date<t?'Quá hạn':'Hôm nay'}: ${x.title} · ${x.content_projects?.code||''}`}))]; };
+window.openInbox = () => { const L=notifs();
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>🔔 Cần chị xử lý</h3>${L.length?`<div class="list">${L.map(n=>`<div style="cursor:pointer" onclick="openP('${n.id}')">${n.ic} <span class="grow">${esc(n.t)}</span></div>`).join('')}</div>`:empty('✨','Không có gì cần xử lý')}
+   <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Đóng</button></div></div>`; };
 const header = (t,sub,act='') => `<div class="top"><div><h1>${t}</h1><div class="sub">${sub}</div></div><div class="grow"></div>${act}</div>`;
 const newBtn = `<button class="btn pri" onclick="openNew()">＋ Video mới</button>`;
 
@@ -246,24 +286,29 @@ function dash(){
   const goal=R.videos_per_week||3, pct=Math.min(100,Math.round(pubWeek/goal*100));
   const stat=(n,l,c,pg)=>`<div class="card stat" onclick="go('${pg}')"><div class="blob" style="background:${c}"></div><div class="n" style="color:${c}">${n}</div><div class="l">${l}</div></div>`;
   const tl=(list,e,msg)=>list.length?`<div class="list">${list.map(taskRow).join('')}</div>`:empty(e,msg);
+  const pipe=GROUPS.slice(0,5).map(([g,st])=>`<div onclick="go('studio')"><b>${P.filter(p=>st.includes(p.stage)).length}</b><span>${g}</span></div>`).join('');
+  const DOW=['CHỦ NHẬT','THỨ HAI','THỨ BA','THỨ TƯ','THỨ NĂM','THỨ SÁU','THỨ BẢY'][new Date(t+'T00:00:00Z').getUTCDay()];
+  const dl=open.filter(x=>x.due_date&&x.due_date>t&&x.due_date<=wk).slice(0,6);
   return `
-  <div class="hero"><div class="grow"><h2>Chào chị Oanh 👋</h2><p>Tuần này: <b>${pubWeek}/${goal}</b> video đã đăng · ${active.length} video đang phát triển</p>
-    <div style="background:rgba(255,255,255,.25);height:8px;border-radius:9px;margin-top:12px;max-width:360px"><div style="width:${pct}%;background:var(--sun);height:100%;border-radius:9px;transition:width .6s"></div></div></div>
-    <button class="btn w" onclick="openNew()">＋ Video mới</button><button class="btn" onclick="go('studio')">Mở xưởng →</button></div>
-  <div class="grid g4">${stat(active.length,'Đang phát triển','#5756E8','queue')}${stat(review.length,'Kịch bản chờ duyệt','#F59E0B','scripts')}${stat(making.length,'Đang quay / dựng','#39C6A5','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#FF786B','studio')}</div>
-  <div class="grid g2" style="margin-top:var(--sp)">
-    <div class="grid">
+  <div class="hero"><div class="eyebrow">${DOW} · ${fmt(t)}</div><h2>Chào chị Oanh! 👋</h2>
+    <p>Tuần này: <b>${pubWeek}/${goal}</b> video đã đăng · <b>${active.length}</b> đang phát triển</p>
+    <div class="bar"><div style="width:${pct}%"></div></div>
+    <div class="acts"><button class="btn pri" onclick="openNew()">＋ Video mới</button><button class="btn ghost2" onclick="S.studioView='cal';go('studio')">Xem lịch →</button></div></div>
+  <div class="grid g4">${stat(active.length,'Đang phát triển','#3D2C58','queue')}${stat(review.length,'Chờ chị duyệt','#E8701A','scripts')}${stat(making.length,'Đang quay / dựng','#2E8C80','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#9A7410','studio')}</div>
+  <div class="g2e" style="margin-top:var(--sp)">
+    <div class="grid" style="align-content:start">
       <div class="card"><h3 class="sec">☀️ Việc hôm nay <span class="muted small">${fmt(t)}</span></h3>${tl(todayT,'🌿','Hôm nay không có việc đến hạn')}</div>
-      <div class="card"><h3 class="sec" style="color:var(--block)">⏰ Quá hạn</h3>${tl(late,'✨','Không có việc quá hạn')}</div>
+      ${late.length?`<div class="card"><h3 class="sec" style="color:var(--block)">⏰ Quá hạn</h3>${tl(late)}</div>`:''}
       ${review.length?`<div class="card"><h3 class="sec">📝 Chờ chị duyệt</h3><div class="list">${review.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><span class="code">${p.code}</span><span class="grow">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join('')}</div></div>`:''}
+      <div class="card"><h3 class="sec">🎬 Tiến độ sản xuất</h3><div class="pipeline">${pipe}</div></div>
     </div>
     <div class="grid" style="align-content:start">
-      <div class="card"><h3 class="sec">📅 Sắp đăng</h3>${soon.length?`<div class="list">${soon.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><b style="color:var(--coral);min-width:44px">${fmt(p.target_publish_date)}</b><span class="grow">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join('')}</div>`:empty('🗓️', R.configured?'Chưa có video lên lịch tuần này':'Chưa cấu hình lịch đăng — vào Cài đặt')}</div>
-      <div class="card"><h3 class="sec">🤖 Thông báo từ trợ lý</h3>${E.filter(e=>e.source!=='web').slice(0,6).map(evRow).join('')||empty('💬','Chưa có cập nhật từ Telegram')}</div>
+      <div class="card"><h3 class="sec">🤖 Hoạt động của trợ lý</h3>${E.filter(e=>e.source!=='web').slice(0,6).map(evRow).join('')||empty('💬','Khi em cập nhật từ Telegram, hoạt động sẽ hiện ở đây')}</div>
+      <div class="card"><h3 class="sec">📅 Hạn sắp tới</h3>${dl.length||soon.length?`<div class="list">${soon.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><b style="color:var(--action-dk);min-width:44px">${fmt(p.target_publish_date)}</b><span class="grow">Đăng · ${esc(p.display_name)}</span></div>`).join('')}${dl.map(taskRow).join('')}</div>`:empty('🗓️', R.configured?'7 ngày tới chưa có hạn nào':'Chưa cấu hình lịch đăng — bấm ⚙ để cài')}</div>
     </div>
   </div>`;
 }
-const evRow = e => `<div class="row small" style="padding:6px 0;border-bottom:1px dashed var(--line)"><span class="code">${e.content_projects?.code||''}</span><span class="grow">${e.kind==='stage'?`${VI[e.from_stage]||'—'} → <b>${VI[e.to_stage]}</b>`:e.kind==='created'?'Tạo dự án mới':e.kind==='publish_date'?'Đổi ngày đăng '+esc(e.note):esc(e.kind)}</span><span class="muted">${new Date(e.created_at).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>`;
+const evRow = e => `<div class="row small" style="padding:6px 0;border-bottom:1px dashed var(--line)"><span class="muted" style="min-width:40px">${new Date(e.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span><span class="code">${e.content_projects?.code||''}</span><span class="grow">${e.kind==='stage'?`${VI[e.from_stage]||'—'} → <b>${VI[e.to_stage]}</b>`:e.kind==='created'?'Tạo dự án mới':e.kind==='publish_date'?'Đổi ngày đăng '+esc(e.note):esc(e.kind)}</span><span class="muted">${fmt(e.created_at.slice(0,10))}</span></div>`;
 function taskRow(x){
   const late = x.status!=='done' && x.due_date && x.due_date<today();
   const ow = {Chị:'👩',Agent:'🤖',ChatGPT:'✨'}[x.owner]||'';
@@ -329,7 +374,7 @@ window.openP = async id => {
    </div>
    <div class="card">
      <label class="f">Tên hiển thị</label><input class="in" id="d_name" value="${esc(p.display_name)}">
-     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+     <div class="pair">
        <div><label class="f">Trụ cột / chủ đề</label><select class="in" id="d_pillar">${pillarOpts(p.pillar_id)}</select></div>
        <div><label class="f">Ưu tiên</label><select class="in" id="d_pri">${[1,2,3].map(n=>`<option value="${n}" ${p.priority===n?'selected':''}>${PRI[n][0]}</option>`).join('')}</select></div>
      </div>
@@ -338,7 +383,7 @@ window.openP = async id => {
      <label class="f">Link video đã đăng</label><input class="in" id="d_url" value="${esc(p.video_url||'')}" placeholder="https://…">
      <div class="row" style="margin-top:14px"><button class="btn pri" onclick="saveP('${id}')">Lưu</button><div class="grow"></div><button class="btn danger sm" onclick="delP('${id}','${p.code}')">Xoá dự án</button></div>
    </div>
-   <div class="card" style="margin-top:14px"><h3 class="sec">📅 Ngày đăng ${p.publish_confirmed?'<span class="chip" style="background:var(--mint-50);color:#178A6F">🔒 đã chốt</span>':''}</h3>
+   <div class="card" style="margin-top:14px"><h3 class="sec">📅 Ngày đăng ${p.publish_confirmed?'<span class="chip" style="background:var(--mint-50);color:var(--mint-dk)">🔒 đã chốt</span>':''}</h3>
      <div class="row"><input type="date" class="in" id="d_pub" value="${p.target_publish_date||''}" style="width:auto"><label class="small"><input type="checkbox" id="d_conf" ${p.publish_confirmed?'checked':''}> Chốt ngày này</label><button class="btn sm" onclick="savePub('${p.code}',${!!p.publish_confirmed})">Cập nhật</button></div>
      <p class="small muted" style="margin:8px 0 0">Đổi ngày đăng sẽ tự dời hạn quay / dựng / kiểm tra.</p></div>
    <div class="card" style="margin-top:14px"><h3 class="sec">✅ Việc</h3>${T.length?`<div class="list">${T.map(taskRow).join('')}</div>`:empty('🌿','Chưa có việc')}
@@ -387,20 +432,29 @@ function lib(){
 }
 function booksView(){
   const B=S.data.books, cnt=id=>S.data.pb.filter(x=>x.book_id===id).length, pl=id=>S.data.pillars.find(p=>p.id===id);
-  return `<div class="card" style="margin-bottom:var(--sp)"><div class="row" style="flex-wrap:wrap"><input class="in" id="b_t" placeholder="Tên sách" style="flex:2;min-width:160px"><input class="in" id="b_a" placeholder="Tác giả" style="flex:1;min-width:120px"><select class="in" id="b_p" style="flex:1;min-width:140px">${pillarOpts()}</select><button class="btn pri" onclick="addBook()">＋ Thêm sách</button></div></div>
-  <div class="card" style="padding:6px 8px;overflow-x:auto">${B.length?`<table><tr><th>Sách</th><th class="hide-m">Trụ cột</th><th>Ưu tiên</th><th>Trạng thái</th><th>Video</th><th></th></tr>
-   ${B.map(b=>`<tr><td><b>${esc(b.title)}</b><div class="small muted">${esc(b.author||'')}</div></td><td class="hide-m">${pl(b.pillar_id)?`<span class="chip" style="background:${pl(b.pillar_id).color}1A;color:${pl(b.pillar_id).color}">${esc(pl(b.pillar_id).name)}</span>`:''}</td>
-   <td><select class="in" style="width:auto;padding:5px 8px" onchange="upd('books','${b.id}',{priority:+this.value})">${[1,2,3].map(n=>`<option value="${n}" ${b.priority===n?'selected':''}>${PRI[n][0]}</option>`).join('')}</select></td>
-   <td><select class="in" style="width:auto;padding:5px 8px" onchange="upd('books','${b.id}',{status:this.value})">${BOOK_ST.map(s=>`<option value="${s}" ${b.status===s?'selected':''}>${BOOK_VI[s]}</option>`).join('')}</select></td>
-   <td><b>${cnt(b.id)}</b></td><td><button class="btn sm ghost" onclick="delRow('books','${b.id}','${esc(b.title).replace(/'/g,'')}')">✕</button></td></tr>`).join('')}</table>`:empty('📚','Chưa có sách. Thêm cuốn chị đang đọc hoặc muốn review.')}</div>`;
+  const sel=(b,f,opts)=>`<select class="in" onchange="upd('books','${b.id}',{${f}:${f==='priority'?'+':''}this.value})">${opts}</select>`;
+  return `<div class="row" style="margin-bottom:12px"><span class="muted small grow">${B.length} cuốn</span><button class="btn pri" onclick="openBook()">＋ Thêm sách</button></div>
+  ${B.length?`<div class="bcards">${B.map(b=>{const P=pl(b.pillar_id);return `<div class="bcard" style="border-left-color:${P?.color||'var(--line)'}">
+    <div class="row"><b class="grow">${esc(b.title)}</b><button class="btn sm ghost" title="Xoá" onclick="delRow('books','${b.id}','${esc(b.title).replace(/'/g,'')}')">✕</button></div>
+    <div class="small muted">${esc(b.author||'Chưa rõ tác giả')}${P?' · '+esc(P.name):''}</div>
+    <div class="row">${sel(b,'status',BOOK_ST.map(s=>`<option value="${s}" ${b.status===s?'selected':''}>${BOOK_VI[s]}</option>`).join(''))}${sel(b,'priority',[1,2,3].map(n=>`<option value="${n}" ${b.priority===n?'selected':''}>Ưu tiên ${PRI[n][0].toLowerCase()}</option>`).join(''))}<span class="small grow" style="text-align:right">🎬 <b>${cnt(b.id)}</b> video</span></div></div>`}).join('')}</div>`
+  :`<div class="card">${empty('📚','<b>Thư viện đang trống</b><br>Thêm cuốn chị đang đọc hoặc muốn review để gắn vào video.')}<div style="text-align:center"><button class="btn pri" onclick="openBook()">＋ Thêm cuốn đầu tiên</button></div></div>`}`;
 }
+window.openBook = () => {
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>📚 Thêm sách</h3>
+   <label class="f">Tên sách</label><input class="in" id="b_t" placeholder="VD: Nuôi con không phải là cuộc chiến">
+   <label class="f">Tác giả</label><input class="in" id="b_a">
+   <label class="f">Trụ cột / chủ đề</label><select class="in" id="b_p">${pillarOpts()}</select>
+   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="addBook()">Thêm</button></div></div>`;
+  setTimeout(()=>$('#b_t').focus(),50);
+};
 window.addBook = async () => { const t=$('#b_t').value.trim(); if(!t) return toast('Chị nhập tên sách',1);
-  await q(sb.from('books').insert({title:t,author:$('#b_a').value.trim()||null,pillar_id:$('#b_p').value||null})); toast('Đã thêm sách 📚'); refresh(); };
+  await q(sb.from('books').insert({title:t,author:$('#b_a').value.trim()||null,pillar_id:$('#b_p').value||null})); closeLayer(); toast('Đã thêm sách 📚'); refresh(); };
 window.upd = async (tb,id,v) => { await q(sb.from(tb).update(v).eq('id',id)); toast('Đã lưu ✓'); refresh(); };
 window.delRow = async (tb,id,name) => { if(!confirm(`Xoá "${name}"?`)) return; await q(sb.from(tb).delete().eq('id',id)); toast('Đã xoá'); refresh(); };
 function pillarsView(){
   const P=S.data.pillars, roots=P.filter(x=>!x.parent_id);
-  return `<div class="grid g2" style="grid-template-columns:1fr 1fr">${roots.map(r=>{const kids=P.filter(c=>c.parent_id===r.id);return `<div class="card" style="border-top:5px solid ${r.color}">
+  return `<div class="g2e">${roots.map(r=>{const kids=P.filter(c=>c.parent_id===r.id);return `<div class="card" style="border-top:5px solid ${r.color}">
    <div class="row"><input class="in" value="${esc(r.name)}" style="font-weight:700;border-color:transparent" onchange="upd('content_pillars','${r.id}',{name:this.value})"><input type="color" value="${r.color}" onchange="upd('content_pillars','${r.id}',{color:this.value})" style="width:36px;height:32px;border:0;background:none"><button class="btn sm ghost" onclick="delRow('content_pillars','${r.id}','${esc(r.name).replace(/'/g,'')}')">✕</button></div>
    <div class="list">${kids.map((c,k)=>`<div><input class="in" value="${esc(c.name)}" style="border-color:transparent;padding:4px 6px" onchange="upd('content_pillars','${c.id}',{name:this.value})">
      <button class="btn sm ghost" ${k?'':'disabled'} onclick="swap('${c.id}','${kids[k-1]?.id}')">↑</button><button class="btn sm ghost" onclick="delRow('content_pillars','${c.id}','${esc(c.name).replace(/'/g,'')}')">✕</button></div>`).join('')}</div>
@@ -408,7 +462,7 @@ function pillarsView(){
    <div class="card"><h3 class="sec">＋ Trụ cột mới</h3><div class="row"><input class="in" id="pc_root" placeholder="VD: 5. Đọc sách"><button class="btn pri" onclick="addPillar('')">Thêm</button></div></div></div>`;
 }
 window.addPillar = async parent => { const el=$(parent?`#pc_${parent}`:'#pc_root'), n=el.value.trim(); if(!n) return;
-  const par=S.data.pillars.find(x=>x.id===parent); await q(sb.from('content_pillars').insert({name:n,parent_id:parent||null,color:par?.color||'#5756E8',sort:S.data.pillars.length})); toast('Đã thêm'); refresh(); };
+  const par=S.data.pillars.find(x=>x.id===parent); await q(sb.from('content_pillars').insert({name:n,parent_id:parent||null,color:par?.color||'#3D2C58',sort:S.data.pillars.length})); toast('Đã thêm'); refresh(); };
 window.swap = async (a,b) => { const A=S.data.pillars.find(x=>x.id===a), B=S.data.pillars.find(x=>x.id===b);
   await q(sb.from('content_pillars').update({sort:B.sort}).eq('id',a)); await q(sb.from('content_pillars').update({sort:A.sort}).eq('id',b)); refresh(); };
 
@@ -423,24 +477,26 @@ function scripts(){
 function settings(){
   const R=S.data.rules, days=['T2','T3','T4','T5','T6','T7','CN'], L=R.lead_days||{};
   const t=v=>(v||'').slice(0,5);
-  return header('Cài đặt','Lịch cố định và cách trợ lý nhắc việc')+`<div class="grid g2" style="grid-template-columns:1fr 1fr">
-   <div class="card"><h3 class="sec">🗓️ Lịch cố định ${R.configured?'<span class="chip" style="background:var(--mint-50);color:#178A6F">đã cấu hình</span>':'<span class="chip" style="background:var(--sun-50);color:#B45309">chưa cấu hình</span>'}</h3>
-     <label class="f">Số video mục tiêu / tuần</label><input class="in" type="number" min="0" max="14" id="s_vpw" value="${R.videos_per_week}">
-     <label class="f">Ngày đăng dự kiến</label><div class="row" style="flex-wrap:wrap">${days.map((d,i)=>`<label class="chip" style="background:var(--bg);cursor:pointer"><input type="checkbox" class="s_day" value="${i+1}" ${R.publish_days?.includes(i+1)?'checked':''}> ${d}</label>`).join('')}</div>
-     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Bắt đầu làm</label><input class="in" type="time" id="s_ws" value="${t(R.work_start)}"></div><div><label class="f">Kết thúc</label><input class="in" type="time" id="s_we" value="${t(R.work_end)}"></div></div>
+  const card=(h,body)=>`<div class="card"><h3 class="sec">${h}</h3>${body}</div>`;
+  return header('Cài đặt','Lịch sản xuất và cách trợ lý nhắc việc')+`<div class="g2e">
+   <div class="grid" style="align-content:start">
+   ${card(`🗓️ Lịch sản xuất ${R.configured?'<span class="chip" style="background:var(--mint-50);color:var(--mint-dk)">đã cấu hình</span>':'<span class="chip" style="background:var(--sun-50);color:var(--sun-dk)">chưa cấu hình</span>'}`,`
+     <label class="f">Mục tiêu video mỗi tuần</label><input class="in" type="number" min="0" max="14" id="s_vpw" value="${R.videos_per_week}">
+     <label class="f">Ngày đăng dự kiến</label><div class="row" style="flex-wrap:wrap;gap:6px">${days.map((d,i)=>`<label class="chip" style="background:var(--bg);cursor:pointer;padding:8px 12px"><input type="checkbox" class="s_day" value="${i+1}" ${R.publish_days?.includes(i+1)?'checked':''}> ${d}</label>`).join('')}</div>
+     <label class="f">Giờ làm việc</label><div class="pair"><div><span class="small muted">Bắt đầu</span><input class="in" type="time" id="s_ws" value="${t(R.work_start)}"></div><div><span class="small muted">Kết thúc</span><input class="in" type="time" id="s_we" value="${t(R.work_end)}"></div></div>
      <label class="f">Khung sản xuất (số ngày trước ngày đăng)</label>
-     <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px"><div><span class="small muted">Quay</span><input class="in" type="number" id="s_lf" value="${L.film}"></div><div><span class="small muted">Dựng xong</span><input class="in" type="number" id="s_le" value="${L.edit}"></div><div><span class="small muted">Kiểm tra</span><input class="in" type="number" id="s_lq" value="${L.qc}"></div></div>
-   </div>
-   <div class="card"><h3 class="sec">🔔 Nhắc việc Telegram</h3>
+     <div class="pair" style="grid-template-columns:1fr 1fr 1fr"><div><span class="small muted">Quay</span><input class="in" type="number" id="s_lf" value="${L.film}"></div><div><span class="small muted">Dựng xong</span><input class="in" type="number" id="s_le" value="${L.edit}"></div><div><span class="small muted">Kiểm tra</span><input class="in" type="number" id="s_lq" value="${L.qc}"></div></div>`)}
+   </div><div class="grid" style="align-content:start">
+   ${card('🔔 Nhắc việc Telegram',`
      <label class="f">Giờ nhắc hằng ngày</label><input class="in" type="time" id="s_rt" value="${t(R.reminder_time)}">
-     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Giờ yên lặng từ</label><input class="in" type="time" id="s_qs" value="${t(R.quiet_start)}"></div><div><label class="f">đến</label><input class="in" type="time" id="s_qe" value="${t(R.quiet_end)}"></div></div>
-     <label class="row" style="margin-top:14px"><input type="checkbox" id="s_pause" ${R.notifications_paused?'checked':''}> Tạm dừng mọi thông báo</label>
-     <h3 class="sec" style="margin-top:20px">🔒 Bảo mật</h3>
-     <label class="row"><input type="checkbox" id="s_full" ${R.share_full_script?'checked':''}> Cho phép lưu nội dung kịch bản cuối vào app</label>
-     <p class="small muted">Mặc định tắt: app chỉ lưu mã, phiên bản, ngày duyệt. Câu chuyện, brain dump luôn ở lại ChatGPT.</p>
-     <button class="btn ghost sm" onclick="exportAll()">⬇ Xuất toàn bộ dữ liệu (JSON)</button>
+     <label class="f">Giờ yên lặng</label><div class="pair"><div><span class="small muted">Từ</span><input class="in" type="time" id="s_qs" value="${t(R.quiet_start)}"></div><div><span class="small muted">Đến</span><input class="in" type="time" id="s_qe" value="${t(R.quiet_end)}"></div></div>
+     <label class="row" style="margin-top:14px"><input type="checkbox" id="s_pause" ${R.notifications_paused?'checked':''}> Tạm dừng mọi thông báo</label>`)}
+   ${card('🔒 Bảo mật',`<label class="row"><input type="checkbox" id="s_full" ${R.share_full_script?'checked':''}> Cho phép lưu nội dung kịch bản cuối vào app</label>
+     <p class="small muted">Mặc định chỉ lưu mã dự án, phiên bản và ngày duyệt. Chất liệu cá nhân luôn ở ChatGPT. Dữ liệu được khoá ở máy chủ (RLS): chỉ tài khoản của chị đọc được.</p>`)}
+   ${card('💾 Dữ liệu',`<button class="btn ghost" style="width:100%;justify-content:center" onclick="exportAll()">⬇ Xuất toàn bộ dữ liệu (JSON)</button>
+     <button class="btn ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="logout()">Đăng xuất</button>`)}
    </div></div>
-   <div style="margin-top:var(--sp)"><button class="btn pri" onclick="saveSettings()">Lưu cài đặt</button></div>`;
+   <div style="margin-top:var(--sp)"><button class="btn pri" style="width:100%;justify-content:center;max-width:380px" onclick="saveSettings()">Lưu cài đặt</button></div>`;
 }
 window.saveSettings = async () => {
   const days=[...document.querySelectorAll('.s_day:checked')].map(x=>+x.value);
