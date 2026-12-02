@@ -171,7 +171,7 @@ const ICON = {
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 const PAGES = [['dash','Bảng điều khiển','home'],['queue','Hàng chờ nội dung','queue'],['studio','Xưởng sản xuất','studio'],['lib','Thư viện','lib'],['scripts','Kịch bản','script'],['settings','Cài đặt','set']];
 
-const S = {page:'dash', studioView:'kanban', libView:'books', calMonth:null, data:{}};
+const S = window.S = {page:'dash', studioView:'kanban', libView:'books', calMonth:null, data:{}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => new Date(Date.now()+7*3600e3).toISOString().slice(0,10);   // Asia/Ho_Chi_Minh
@@ -222,6 +222,7 @@ sb.auth.onAuthStateChange(async (_e, session) => {
 
 /* ---------- shell ---------- */
 window.go = p => { S.page=p; render(); scrollTo(0,0); };
+window.render = render;
 function render(){
   $('#navs').innerHTML = PAGES.map(([k,l,i])=>`<button class="nav ${S.page===k?'on':''}" onclick="go('${k}')">${svg(i)}${l}</button>`).join('');
   $('#mtab').innerHTML = PAGES.map(([k,l,i])=>`<button class="${S.page===k?'on':''}" onclick="go('${k}')">${svg(i)}${l.split(' ')[0]==='Hàng'?'Hàng chờ':l.split(' ').slice(-1)[0]}</button>`).join('');
