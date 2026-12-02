@@ -154,7 +154,9 @@ input[type=time],input[type=date]{min-width:0}
     <p class="muted" style="margin:0 0 20px">Studio quản lý video · chỉ dành cho chị Oanh</p>
     <div id="lstep1">
       <input id="lemail" class="in" type="email" placeholder="Email của chị" value="kieuoanh0912@gmail.com" autocomplete="email">
-      <button class="btn pri" style="width:100%;justify-content:center;margin-top:12px" onclick="sendCode()">Gửi mã đăng nhập</button>
+      <input id="lpass" class="in" type="password" placeholder="Mật khẩu (nếu đã đặt)" autocomplete="current-password" style="margin-top:10px" onkeydown="event.key==='Enter'&&passLogin()">
+      <button class="btn pri" style="width:100%;justify-content:center;margin-top:12px" onclick="passLogin()">Đăng nhập</button>
+      <button class="btn ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="sendCode()">Chưa có mật khẩu? Gửi link qua email</button>
     </div>
     <div id="lstep2" class="hidden">
       <p class="small muted">Chị mở email “Magic Link”, bấm link <b>Log In</b> là vào. (Nếu email có mã số thì nhập dưới đây.)</p>
@@ -234,7 +236,7 @@ window.sendCode = async () => {
   if (email !== OWNER) { $('#lmsg').textContent='Email này không có quyền truy cập.'; return; }
   $('#lmsg').textContent='Đang gửi…';
   const {error} = await sb.auth.signInWithOtp({email, options:{shouldCreateUser:false, emailRedirectTo: location.origin+location.pathname}});
-  if (error) { $('#lmsg').textContent='Không gửi được: '+error.message; return; }
+  if (error) { $('#lmsg').textContent = /rate limit/i.test(error.message) ? 'Hệ thống chỉ gửi được 2 email/giờ. Chị dùng link trong email đã nhận trước đó, hoặc thử lại sau ít phút.' : 'Không gửi được: '+error.message; return; }
   $('#lstep1').classList.add('hidden'); $('#lstep2').classList.remove('hidden');
   $('#lmsg').textContent='Đã gửi email tới '+email+'.';
 };
@@ -242,6 +244,18 @@ window.verifyCode = async () => {
   const {error} = await sb.auth.verifyOtp({email:$('#lemail').value.trim(), token:$('#lcode').value.trim(), type:'email'});
   if (error) $('#lmsg').textContent='Mã chưa đúng hoặc đã hết hạn.';
 };
+window.passLogin = async () => {
+  const email=$('#lemail').value.trim().toLowerCase(), password=$('#lpass').value;
+  if (email !== OWNER) { $('#lmsg').textContent='Email này không có quyền truy cập.'; return; }
+  if (!password) { $('#lmsg').textContent='Chị nhập mật khẩu, hoặc bấm "Gửi link qua email".'; return; }
+  $('#lmsg').textContent='Đang đăng nhập…';
+  const {error} = await sb.auth.signInWithPassword({email,password});
+  if (error) $('#lmsg').textContent = /invalid/i.test(error.message) ? 'Sai mật khẩu, hoặc chị chưa đặt mật khẩu (vào bằng link email rồi đặt trong Cài đặt).' : error.message;
+};
+window.setPass = async () => { const a=$('#s_p1').value, b=$('#s_p2').value;
+  if (a.length<8) return toast('Mật khẩu tối thiểu 8 ký tự',1); if (a!==b) return toast('Hai lần nhập không khớp',1);
+  const {error}=await sb.auth.updateUser({password:a}); if(error) return toast(error.message,1);
+  $('#s_p1').value=$('#s_p2').value=''; toast('Đã đặt mật khẩu 🔑'); };
 window.logout = async () => { await sb.auth.signOut(); location.reload(); };
 sb.auth.onAuthStateChange(async (_e, session) => {
   if (session) {
@@ -495,6 +509,10 @@ function settings(){
      <label class="row" style="margin-top:14px"><input type="checkbox" id="s_pause" ${R.notifications_paused?'checked':''}> Tạm dừng mọi thông báo</label>`)}
    ${card('🔒 Bảo mật',`<label class="row"><input type="checkbox" id="s_full" ${R.share_full_script?'checked':''}> Cho phép lưu nội dung kịch bản cuối vào app</label>
      <p class="small muted">Mặc định chỉ lưu mã dự án, phiên bản và ngày duyệt. Chất liệu cá nhân luôn ở ChatGPT. Dữ liệu được khoá ở máy chủ (RLS): chỉ tài khoản của chị đọc được.</p>`)}
+   ${card('🔑 Mật khẩu đăng nhập',`<p class="small muted" style="margin-top:0">Đặt mật khẩu để lần sau đăng nhập ngay, không cần chờ email.</p>
+     <input class="in" type="password" id="s_p1" placeholder="Mật khẩu mới (≥ 8 ký tự)" autocomplete="new-password">
+     <input class="in" type="password" id="s_p2" placeholder="Nhập lại" autocomplete="new-password" style="margin-top:8px">
+     <button class="btn pri" style="width:100%;justify-content:center;margin-top:10px" onclick="setPass()">Đặt mật khẩu</button>`)}
    ${card('💾 Dữ liệu',`<button class="btn ghost" style="width:100%;justify-content:center" onclick="exportAll()">⬇ Xuất toàn bộ dữ liệu (JSON)</button>
      <button class="btn ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="logout()">Đăng xuất</button>`)}
    </div></div>
