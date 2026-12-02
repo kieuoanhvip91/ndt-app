@@ -436,7 +436,7 @@ window.openP = async (id, tab) => {
      <a class="btn pri" style="width:100%;justify-content:center;margin-top:10px" href="${safeUrl(v.url)}" target="_blank" rel="noopener">Mở video ↗</a></div>`}).join('')
      :`<div class="card">${empty('🎬','Chưa có video đăng.<br>Chị gửi link cho Trợ lý hoặc thêm bên dưới.')}</div>`}
    <div class="card" style="margin-top:2px"><h3 class="sec">＋ Thêm link video</h3>
-     <input class="in" id="d_purl" placeholder="https://www.tiktok.com/… / instagram / facebook / youtube" oninput="$('#d_ppf').value=detectPf(this.value)">
+     <input class="in" id="d_purl" placeholder="https://www.tiktok.com/… / instagram / facebook / youtube" oninput="document.getElementById('d_ppf').value=detectPf(this.value)">
      <div class="pair" style="margin-top:8px"><select class="in" id="d_ppf">${Object.keys(PLAT).map(k=>`<option>${k}</option>`).join('')}</select><input class="in" type="date" id="d_pdate" value="${today()}"></div>
      <button class="btn pri" style="margin-top:10px;width:100%;justify-content:center" onclick="addPub('${p.code}','${id}')">Lưu link</button>
      <p class="small muted" style="margin:8px 0 0">Lần đầu thêm link, video tự chuyển sang “Đã đăng”. Một kịch bản có thể đăng nhiều nền tảng.</p></div>`;
