@@ -560,10 +560,10 @@ function lib(){
   return header('Thư viện','Sách và hệ thống chủ đề — không lưu quote hay câu chuyện riêng',tabs)+(v==='books'?booksView():pillarsView());
 }
 function booksView(){
-  const B=S.data.books, cnt=id=>S.data.pb.filter(x=>x.book_id===id).length, pl=id=>S.data.pillars.find(p=>p.id===id);
+  const ALL=S.data.books, f=S.bpri||0, B=f?ALL.filter(b=>(b.priority||2)===f):ALL, cnt=id=>S.data.pb.filter(x=>x.book_id===id).length, pl=id=>S.data.pillars.find(p=>p.id===id);
   const sel=(b,f,opts)=>`<select class="in" onchange="upd('books','${b.id}',{${f}:${f==='priority'?'+':''}this.value})">${opts}</select>`;
-  return `<div class="row" style="margin-bottom:12px"><span class="muted small grow">${B.length} cuốn</span><button class="btn pri" onclick="openBook()">＋ Thêm sách</button></div>
-  ${B.length?`<div class="bcards">${B.map(b=>{const P=pl(b.pillar_id);return `<div class="bcard" style="border-left-color:${P?.color||'var(--line)'}">
+  return `<div class="row" style="margin-bottom:12px"><span class="muted small">Ưu tiên:</span>${[[0,'Tất cả'],[1,'Cao'],[2,'Vừa'],[3,'Thấp']].map(([n,l])=>`<button class="btn sm ${f===n?'pri':'ghost'}" onclick="S.bpri=${n};render()">${l} (${n?ALL.filter(b=>(b.priority||2)===n).length:ALL.length})</button>`).join('')}<span class="grow"></span><button class="btn pri" onclick="openBook()">＋ Thêm sách</button></div>
+  ${!B.length&&ALL.length?`<div class="card">${empty('🔎','Không có cuốn nào ưu tiên '+PRI[f][0].toLowerCase()+'.')}</div>`:B.length?`<div class="bcards">${B.map(b=>{const P=pl(b.pillar_id);return `<div class="bcard" style="border-left-color:${P?.color||'var(--line)'}">
     <div class="row"><b class="grow">${esc(b.title)}</b><button class="btn sm ghost" title="Xoá" onclick="delRow('books','${b.id}','${esc(b.title).replace(/'/g,'')}')">✕</button></div>
     <div class="small muted">${esc(b.author||'Chưa rõ tác giả')}${P?' · '+esc(P.name):''}</div>
     <div class="row">${sel(b,'status',BOOK_ST.map(s=>`<option value="${s}" ${b.status===s?'selected':''}>${BOOK_VI[s]}</option>`).join(''))}${sel(b,'priority',[1,2,3].map(n=>`<option value="${n}" ${b.priority===n?'selected':''}>Ưu tiên ${PRI[n][0].toLowerCase()}</option>`).join(''))}<span class="small grow" style="text-align:right">🎬 <b>${cnt(b.id)}</b> video</span></div></div>`}).join('')}</div>`
