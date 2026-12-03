@@ -288,7 +288,7 @@ window.gsearch = v => { v=v.trim().toLowerCase(); const L=v?S.data.projects.filt
   $('#gsr').innerHTML = v?`<div class="sres">${L.map(p=>`<div onclick="openP('${p.id}')"><span class="code">${p.code}</span> ${esc(p.display_name)} ${chip(p.stage)}</div>`).join('')||'<div class="muted">Không tìm thấy</div>'}</div>`:''; };
 const notifs = () => { const {projects:P=[],tasks:T=[]}=S.data, t=today();
   return [...P.filter(p=>['Script Review','Awaiting Owner Feedback'].includes(p.stage)).map(p=>({id:p.id,ic:'📝',t:`${p.code} chờ chị ${p.stage==='Script Review'?'duyệt kịch bản':'phản hồi'}`})),
-          ...T.filter(x=>x.status!=='done'&&x.owner==='Chị'&&x.due_date&&x.due_date<=t).map(x=>({id:x.project_id,ic:x.due_date<t?'⏰':'☀️',t:`${x.due_date<t?'Quá hạn':'Hôm nay'}: ${x.title} · ${x.content_projects?.code||''}`}))]; };
+          ...T.filter(x=>x.status==='todo'||x.status==='doing').filter(x=>x.owner==='Chị'&&x.due_date&&x.due_date<=t).map(x=>({id:x.project_id,ic:x.due_date<t?'⏰':'☀️',t:`${x.due_date<t?'Quá hạn':'Hôm nay'}: ${x.title} · ${x.content_projects?.code||''}`}))]; };
 window.openInbox = () => { const L=notifs();
   $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>🔔 Cần chị xử lý</h3>${L.length?`<div class="list">${L.map(n=>`<div style="cursor:pointer" onclick="openP('${n.id}')">${n.ic} <span class="grow">${esc(n.t)}</span></div>`).join('')}</div>`:empty('✨','Không có gì cần xử lý')}
    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Đóng</button></div></div>`; };
@@ -302,7 +302,7 @@ function dash(){
   const review=P.filter(p=>p.stage==='Script Review');
   const making=P.filter(p=>['To Film','Filming','Editing','Quality Check'].includes(p.stage));
   const soon=P.filter(p=>p.stage!=='Published'&&p.target_publish_date&&p.target_publish_date>=t&&p.target_publish_date<=wk);
-  const open=T.filter(x=>x.status!=='done');
+  const open=T.filter(x=>x.status!=='done'&&x.status!=='locked');
   const todayT=open.filter(x=>x.due_date===t), pend=open.filter(x=>!x.due_date&&x.owner==='Chị'), idl=openIdeas(), late=open.filter(x=>x.due_date&&x.due_date<t);
   // tuần: T2 → CN
   const dow=(new Date(t+'T00:00:00Z').getUTCDay()+6)%7, mon=addD(t,-dow), sun=addD(mon,6);
@@ -339,6 +339,7 @@ const ideaTask=i=>`<div style="cursor:pointer" onclick="go('queue')"><span class
 function taskRow(x){
   const late = x.status!=='done' && x.due_date && x.due_date<today();
   const ow = {Chị:'👩',Agent:'🤖',ChatGPT:'✨'}[x.owner]||'';
+  if(x.status==='locked') return `<div title="Khoá tới khi chị xác nhận ngày đăng (đủ 20 video dựng sẵn)"><span class="chk" style="cursor:not-allowed">🔒</span><span class="grow muted">${esc(x.title)} <span class="code" style="cursor:pointer" onclick="openP('${x.project_id}')">${x.content_projects?.code||''}</span> <span class="small">· khoá tới khi chị chốt ngày đăng</span></span></div>`;
   return `<div><span class="chk ${x.status==='done'?'on':''}" onclick="toggleTask('${x.id}',${x.status!=='done'})">${x.status==='done'?'✓':''}</span>
    <span class="grow" style="${x.status==='done'?'text-decoration:line-through;color:var(--muted)':''}">${esc(x.title)} <span class="code" style="cursor:pointer" onclick="openP('${x.project_id}')">${x.content_projects?.code||''}</span></span>
    <span class="small" title="${x.owner}">${ow}</span><span class="small" style="color:${late?'var(--block)':'var(--muted)'};font-weight:600">${fmt(x.due_date)}</span></div>`;
@@ -423,7 +424,7 @@ function cal(){
   const t=today(); S.calMonth ??= t.slice(0,7);
   const [y,m]=S.calMonth.split('-').map(Number), first=`${S.calMonth}-01`;
   const start=addD(first,-((new Date(first+'T00:00:00Z').getUTCDay()+6)%7));
-  const P=S.data.projects, T=S.data.tasks.filter(x=>x.status!=='done'&&x.due_date);
+  const P=S.data.projects, T=S.data.tasks.filter(x=>x.status!=='done'&&x.status!=='locked'&&x.due_date);
   let cells=''; for(let i=0;i<42;i++){ const d=addD(start,i);
     const evs=P.filter(p=>p.target_publish_date===d).map(p=>`<span class="ev" style="background:var(--coral-50);color:#D9483A" onclick="openP('${p.id}')">🎬 ${p.code} đăng</span>`).join('')
       +T.filter(x=>x.due_date===d).map(x=>`<span class="ev" style="background:var(--primary-50);color:var(--primary)" onclick="openP('${x.project_id}')">${esc(x.title)}</span>`).join('');
@@ -560,9 +561,16 @@ window.createP = async () => { const n=$('#n_name').value.trim(); if(!n) return 
 
 /* ---------- library ---------- */
 function lib(){
-  const v=S.libView, tabs=`<div class="tabs">${[['books','Danh sách đọc'],['pillars','Trụ cột nội dung']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.libView='${k}';render()">${l}</button>`).join('')}</div>`;
-  return header('Thư viện','Sách và hệ thống chủ đề — không lưu quote hay câu chuyện riêng',tabs)+(v==='books'?booksView():pillarsView());
+  const v=S.libView, tabs=`<div class="tabs">${[['books','Danh sách đọc'],['pillars','Trụ cột nội dung'],['check','Checklist trước quay']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.libView='${k}';render()">${l}</button>`).join('')}</div>`;
+  return header('Thư viện','Sách và hệ thống chủ đề — không lưu quote hay câu chuyện riêng',tabs)+(v==='books'?booksView():v==='check'?checkView():pillarsView());
 }
+// ponytail: checklist cố định trong code, tick lưu localStorage máy đang dùng; cần sửa danh sách trên web thì chuyển sang bảng DB
+const CHECK=[['Chị chốt',['Kịch bản','Mic ghi âm','Dung lượng điện thoại','Sạc đầy pin','Trang phục và tóc','Trang điểm nhẹ nhàng','Tư thế ngồi','Nước uống','Ánh sáng và góc quay']],
+ ['Em gợi ý thêm',['Bật chế độ máy bay / Không làm phiền (tránh cuộc gọi, thông báo cắt ngang)','Lau ống kính camera','Chân máy / giá đỡ điện thoại cố định, đúng tầm mắt','Khung dọc 9:16, độ phân giải 1080p hoặc 4K, khoá lấy nét và độ sáng','Phông nền gọn gàng, cuốn sách cần review để sẵn trong khung hình','Không gian yên tĩnh: tắt quạt/điều hoà ồn, báo người nhà','Đọc to kịch bản 1 lượt, khởi động giọng','Quay thử 10 giây: nghe lại tiếng mic, xem khung hình và ánh sáng','Nói mã video (VD: NDT-001) ở đầu clip để dễ dựng']]];
+function checkView(){ const st=JSON.parse(localStorage.ndt_check||'{}'), all=CHECK.flatMap(g=>g[1]), n=all.filter(x=>st[x]).length;
+  return `<div class="row" style="margin-bottom:12px"><b class="grow">🎥 Đã chuẩn bị ${n}/${all.length}</b><button class="btn sm ghost" onclick="localStorage.ndt_check='{}';render()">Làm mới cho buổi quay mới</button></div>
+  <div class="g2e">${CHECK.map(([g,L])=>`<div class="card"><h3 class="sec">${g}</h3><div class="list">${L.map(x=>`<div style="cursor:pointer" onclick="tickCheck(this.dataset.k)" data-k="${esc(x)}"><span class="chk ${st[x]?'on':''}">${st[x]?'✓':''}</span><span class="grow" style="${st[x]?'text-decoration:line-through;color:var(--muted)':''}">${esc(x)}</span></div>`).join('')}</div></div>`).join('')}</div>`; }
+window.tickCheck=k=>{ const st=JSON.parse(localStorage.ndt_check||'{}'); st[k]=!st[k]; localStorage.ndt_check=JSON.stringify(st); render(); };
 function booksView(){
   const ALL=S.data.books, f=S.bpri||0, B=f?ALL.filter(b=>(b.priority||2)===f):ALL, cnt=id=>S.data.pb.filter(x=>x.book_id===id).length, pl=id=>S.data.pillars.find(p=>p.id===id);
   const sel=(b,f,opts)=>`<select class="in" onchange="upd('books','${b.id}',{${f}:${f==='priority'?'+':''}this.value})">${opts}</select>`;
