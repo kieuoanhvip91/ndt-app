@@ -303,7 +303,7 @@ function dash(){
   const making=P.filter(p=>['To Film','Filming','Editing','Quality Check'].includes(p.stage));
   const soon=P.filter(p=>p.stage!=='Published'&&p.target_publish_date&&p.target_publish_date>=t&&p.target_publish_date<=wk);
   const open=T.filter(x=>x.status!=='done');
-  const todayT=open.filter(x=>x.due_date===t), late=open.filter(x=>x.due_date&&x.due_date<t);
+  const todayT=open.filter(x=>x.due_date===t), pend=open.filter(x=>!x.due_date&&x.owner==='Chị'), idl=openIdeas(), late=open.filter(x=>x.due_date&&x.due_date<t);
   // tuần: T2 → CN
   const dow=(new Date(t+'T00:00:00Z').getUTCDay()+6)%7, mon=addD(t,-dow), sun=addD(mon,6);
   const pubWeek=P.filter(p=>p.stage==='Published'&&E.some(e=>e.project_id===p.id&&e.to_stage==='Published'&&e.created_at.slice(0,10)>=mon)).length;
@@ -321,7 +321,7 @@ function dash(){
   <div class="grid g4">${stat(active.length,'Đang phát triển','#3D2C58','queue')}${stat(review.length,'Chờ chị duyệt','#E8701A','scripts')}${stat(making.length,'Đang quay / dựng','#2E8C80','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#9A7410','studio')}</div>
   <div class="g2e" style="margin-top:var(--sp)">
     <div class="grid" style="align-content:start">
-      <div class="card"><h3 class="sec">☀️ Việc hôm nay <span class="muted small">${fmt(t)}</span></h3>${tl(todayT,'🌿','Hôm nay không có việc đến hạn')}</div>
+      <div class="card"><h3 class="sec">☀️ Việc hôm nay <span class="muted small">${fmt(t)}</span></h3>${todayT.length||!(pend.length+idl.length)?tl(todayT,'🌿','Hôm nay không có việc đến hạn'):''}${pend.length+idl.length?`<div class="muted small" style="margin:10px 0 4px">Đang chờ chị (chưa có hạn)</div><div class="list">${idl.map(ideaTask).join('')}${pend.map(taskRow).join('')}</div>`:''}</div>
       ${late.length?`<div class="card"><h3 class="sec" style="color:var(--block)">⏰ Quá hạn</h3>${tl(late)}</div>`:''}
       ${review.length?`<div class="card"><h3 class="sec">📝 Chờ chị duyệt</h3><div class="list">${review.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><span class="code">${p.code}</span><span class="grow">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join('')}</div></div>`:''}
       <div class="card"><h3 class="sec">🎬 Tiến độ sản xuất</h3><div class="pipeline">${pipe}</div></div>
@@ -333,6 +333,9 @@ function dash(){
   </div>`;
 }
 const evRow = e => `<div class="row small" style="padding:6px 0;border-bottom:1px dashed var(--line)"><span class="muted" style="min-width:40px">${new Date(e.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span><span class="code">${e.content_projects?.code||''}</span><span class="grow">${e.kind==='stage'?`${VI[e.from_stage]||'—'} → <b>${VI[e.to_stage]}</b>`:e.kind==='created'?'Tạo dự án mới':e.kind==='publish_date'?'Đổi ngày đăng '+esc(e.note):esc(e.note||e.kind)}</span><span class="muted">${fmt(e.created_at.slice(0,10))}</span></div>`;
+// ponytail: ý tưởng Mới/Đang thảo luận hiện như việc của chị, hết khi Chốt hoặc Lưu trữ
+const openIdeas=()=>(S.data.ideas||[]).filter(i=>i.status==='New'||i.status==='Discussing');
+const ideaTask=i=>`<div style="cursor:pointer" onclick="go('queue')"><span class="chk"></span><span class="grow">${i.status==='New'?'Thảo luận':'Chốt'} ý tưởng: ${esc(i.keyword)} <span class="code">${i.code}</span></span></div>`;
 function taskRow(x){
   const late = x.status!=='done' && x.due_date && x.due_date<today();
   const ow = {Chị:'👩',Agent:'🤖',ChatGPT:'✨'}[x.owner]||'';
@@ -430,8 +433,8 @@ function cal(){
 }
 function myTasks(){
   const T=S.data.tasks.filter(x=>x.status!=='done'), D=S.data.tasks.filter(x=>x.status==='done').slice(-8);
-  const by=o=>T.filter(x=>x.owner===o);
-  return `<div class="grid g3">${[['👩 Chị làm','Chị'],['✨ ChatGPT','ChatGPT'],['🤖 Trợ lý','Agent']].map(([l,o])=>`<div class="card"><h3 class="sec">${l}</h3>${by(o).length?`<div class="list">${by(o).map(taskRow).join('')}</div>`:empty('🌿','Trống')}</div>`).join('')}</div>
+  const by=o=>T.filter(x=>x.owner===o), idl=openIdeas();
+  return `<div class="grid g3">${[['👩 Chị làm','Chị'],['✨ ChatGPT','ChatGPT'],['🤖 Trợ lý','Agent']].map(([l,o])=>{const n=by(o).length+(o==='Chị'?idl.length:0);return `<div class="card"><h3 class="sec">${l}</h3>${n?`<div class="list">${o==='Chị'?idl.map(ideaTask).join(''):''}${by(o).map(taskRow).join('')}</div>`:empty('🌿','Trống')}</div>`}).join('')}</div>
    ${D.length?`<div class="card" style="margin-top:var(--sp)"><h3 class="sec">✅ Vừa xong</h3><div class="list">${D.map(taskRow).join('')}</div></div>`:''}`;
 }
 
