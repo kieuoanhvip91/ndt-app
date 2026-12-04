@@ -376,7 +376,7 @@ function queue(){
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
      ${i.status!=='Selected'?`<button class="btn sm pri" onclick="discussIdea('${i.id}')">💬 Thảo luận ý tưởng</button>`:''}
      <button class="btn sm" onclick="lockIdeaForm('${i.id}')">✅ Chốt ý tưởng${i.status==='Selected'?' (thêm video)':''}</button>
-     <button class="btn sm ghost" onclick="quoteForm('${i.id}')">📖 ${i.quote?'Sửa':'Thêm'} trích dẫn</button>
+     <button class="btn sm ghost" onclick="editIdea('${i.id}')">✏️ Sửa</button>
      ${i.chatgpt_ref?`<a class="btn sm ghost" href="${safeUrl(i.chatgpt_ref)}" target="_blank" rel="noopener">Mở chat ↗</a>`:''}
      <div class="grow"></div><button class="btn sm ghost" onclick="archIdea('${i.id}','${i.status==='Archived'?'New':'Archived'}')">${i.status==='Archived'?'Khôi phục':'Lưu trữ'}</button></div></div>`}).join('')
    :`<div class="card">${empty('💡','Chưa có ý tưởng. Ghi mẩu ý tưởng đầu tiên ở trên.')}</div>`}
@@ -399,11 +399,17 @@ window.discussIdea=async id=>{const i=S.data.ideas.find(x=>x.id===id);
   if(i.status==='New'){ await q(sb.from('ideas').update({status:'Discussing',updated_at:new Date().toISOString()}).eq('id',id)); await load(); render(); }
   promptModal('💬 Idea Lab · '+i.code, fill(IDEA_PROMPT,{idea_id:i.code,keyword:i.keyword,personal_thought:i.thought,initial_direction:i.direction,quote:i.quote,book:bookName(i.book_id)||'Chưa chọn – hãy đề xuất 2–3 cuốn',book_list:S.data.books.map(b=>bookName(b.id)).join('; ')}),
    'Mở chat MỚI trong Project “Kiều Oanh – Người đọc tí hon”, dán vào. Khi chị nói “CHỐT Ý TƯỞNG”, ChatGPT viết Creative Brief; chị chép Brief vào nút ✅ Chốt ý tưởng.'); };
-window.quoteForm=id=>{const i=S.data.ideas.find(x=>x.id===id);
-  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>📖 Trích dẫn · ${i.code}</h3>
-   <textarea class="in" id="q_t" rows="8" placeholder="Dán nguyên văn câu tác giả, kèm chương/trang nếu nhớ">${esc(i.quote||'')}</textarea>
-   <div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="saveQuote('${i.id}')">Lưu</button></div></div>`; };
-window.saveQuote=async id=>{await q(sb.from('ideas').update({quote:$('#q_t').value.trim()||null,updated_at:new Date().toISOString()}).eq('id',id)); closeLayer(); toast('Đã lưu trích dẫn 📖'); refresh(); };
+window.editIdea=id=>{const i=S.data.ideas.find(x=>x.id===id);
+  const bo='<option value="">— Sách (nếu có) —</option>'+S.data.books.map(b=>`<option value="${b.id}" ${b.id===i.book_id?'selected':''}>${esc(b.title)}</option>`).join('');
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>✏️ Sửa ${i.code}</h3>
+   <label class="f">Từ khoá</label><input class="in" id="e_kw" value="${esc(i.keyword)}">
+   <label class="f">Suy nghĩ cá nhân</label><textarea class="in" id="e_th" rows="5">${esc(i.thought||'')}</textarea>
+   <label class="f">Định hướng phát triển video</label><input class="in" id="e_dir" value="${esc(i.direction||'')}">
+   <label class="f">📖 Trích dẫn từ sách</label><textarea class="in" id="e_qt" rows="4" placeholder="Dán nguyên văn câu tác giả, kèm chương/trang nếu nhớ">${esc(i.quote||'')}</textarea>
+   <label class="f">Sách</label><select class="in" id="e_book">${bo}</select>
+   <div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="saveIdea('${i.id}')">Lưu</button></div></div>`; };
+window.saveIdea=async id=>{const k=$('#e_kw').value.trim(); if(!k) return toast('Chị nhập từ khoá',1);
+  await q(sb.from('ideas').update({keyword:k,thought:$('#e_th').value.trim()||null,direction:$('#e_dir').value.trim()||null,quote:$('#e_qt').value.trim()||null,book_id:$('#e_book').value||null,updated_at:new Date().toISOString()}).eq('id',id)); closeLayer(); toast('Đã lưu ✓'); refresh(); };
 window.lockIdeaForm=id=>{const i=S.data.ideas.find(x=>x.id===id);
   $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>✅ Chốt ${i.code}</h3>
    <label class="f">Tên video</label><input class="in" id="l_name" value="${esc(i.keyword)}">
