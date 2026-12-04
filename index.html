@@ -300,7 +300,7 @@ const newBtn = `<button class="btn pri" onclick="go('queue');setTimeout(()=>docu
 function dash(){
   const {projects:P,tasks:T,events:E,rules:R}=S.data, t=today(), wk=addD(t,7);
   const active=P.filter(p=>!['Published','Paused'].includes(p.stage));
-  const review=P.filter(p=>p.stage==='Script Review');
+  const review=P.filter(p=>STAGES.indexOf(p.stage)<STAGES.indexOf('Script Approved')); // đã chốt ý tưởng, chưa chốt kịch bản
   const making=P.filter(p=>['To Film','Filming','Editing','Quality Check'].includes(p.stage));
   const soon=P.filter(p=>p.stage!=='Published'&&p.target_publish_date&&p.target_publish_date>=t&&p.target_publish_date<=wk);
   const open=T.filter(x=>x.status!=='done'&&x.status!=='locked');
@@ -319,7 +319,7 @@ function dash(){
     <p>Tuần này: <b>${pubWeek}/${goal}</b> video đã đăng · <b>${active.length}</b> đang phát triển</p>
     <div class="bar"><div style="width:${pct}%"></div></div>
     <div class="acts"><button class="btn pri" onclick="go('queue');setTimeout(()=>document.getElementById('i_kw')?.focus(),300)">＋ Ý tưởng mới</button><button class="btn ghost2" onclick="S.studioView='cal';go('studio')">Xem lịch →</button></div></div>
-  <div class="grid g4">${stat(active.length,'Đang phát triển','#3D2C58','queue')}${stat(review.length,'Chờ chị duyệt','#E8701A','scripts')}${stat(making.length,'Đang quay / dựng','#2E8C80','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#9A7410','studio')}</div>
+  <div class="grid g4">${stat(active.length,'Đang phát triển','#3D2C58','queue')}${stat(review.length,'Đang viết kịch bản','#E8701A','scripts')}${stat(making.length,'Đang quay / dựng','#2E8C80','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#9A7410','studio')}</div>
   <div class="g2e" style="margin-top:var(--sp)">
     <div class="grid" style="align-content:start">
       <div class="card"><h3 class="sec">☀️ Việc hôm nay <span class="muted small">${fmt(t)}</span></h3>${todayT.length||!(pend.length+idl.length)?tl(todayT,'🌿','Hôm nay không có việc đến hạn'):''}${pend.length+idl.length?`<div class="muted small" style="margin:10px 0 4px">Đang chờ chị (chưa có hạn)</div><div class="list">${idl.map(ideaTask).join('')}${pend.map(taskRow).join('')}</div>`:''}</div>
