@@ -380,7 +380,7 @@ function queue(){
      <button class="btn sm ghost" onclick="editIdea('${i.id}')">✏️ Sửa</button>
      ${i.chatgpt_ref?`<a class="btn sm ghost" href="${safeUrl(i.chatgpt_ref)}" target="_blank" rel="noopener">Mở chat ↗</a>`:''}
      <div class="grow"></div><button class="btn sm ghost" onclick="archIdea('${i.id}','${i.status==='Archived'?'New':'Archived'}')">${i.status==='Archived'?'Khôi phục':'Lưu trữ'}</button></div></div>`}).join('')
-   :`<div class="card">${empty('💡','Chưa có ý tưởng. Ghi mẩu ý tưởng đầu tiên ở trên.')}</div>`}
+   :`<div class="card">${empty('💡','Mục này chưa có ý tưởng.')}</div>`}
   <h3 class="sec" style="margin-top:20px">🎬 Video đang làm</h3><div class="card" style="padding:6px 8px;overflow-x:auto">${P.length?`<table>
    <tr><th>Mã</th><th>Tên</th><th>Giai đoạn</th><th class="hide-m">Việc tiếp</th><th>Ngày đăng</th></tr>
    ${P.map(p=>`<tr class="click" onclick="openP('${p.id}')"><td class="code">${p.code}</td><td><b>${esc(p.display_name)}</b></td><td>${chip(p.stage)}</td><td class="hide-m small">${esc(p.next_action||'')}</td><td class="small">${fmt(p.target_publish_date)}${p.publish_confirmed?' 🔒':''}</td></tr>`).join('')}</table>`:empty('🎬','Chưa có video. Chốt ý tưởng sẽ tạo video ở đây.')}</div>`;
