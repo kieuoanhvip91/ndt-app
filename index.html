@@ -434,8 +434,9 @@ function studio(){
 }
 function kanban(){
   const P=S.data.projects;
-  return `<div class="kanban">${GROUPS.map(([g,st])=>{const L=P.filter(p=>st.includes(p.stage));return `<div class="col"><h4>${g}<span class="c">${L.length}</span></h4>
-   ${L.map(p=>`<div class="kc" style="border-left-color:${p.pillar_color||'var(--primary)'}" onclick="openP('${p.id}')"><span class="code">${p.code}</span><b>${esc(p.display_name)}</b><div class="row" style="flex-wrap:wrap">${chip(p.stage)}${p.target_publish_date?`<span class="small muted">📅 ${fmt(p.target_publish_date)}</span>`:''}</div></div>`).join('')||'<div class="small muted" style="text-align:center;padding:12px">—</div>'}</div>`}).join('')}</div>`;
+  return `<div class="kanban">${GROUPS.map(([g,st])=>{const L=P.filter(p=>st.includes(p.stage)), I=g==='Ý tưởng'?openIdeas():[];return `<div class="col"><h4>${g}<span class="c">${L.length+I.length}</span></h4>
+   ${I.map(i=>`<div class="kc" style="border-left-color:var(--mint-dk)" onclick="go('ideas')"><span class="code">${i.code}</span><b>${esc(i.keyword||'')}</b><div class="row"><span class="chip" style="background:#FFF4E0;color:#B26A00">💬 Đang thảo luận</span></div></div>`).join('')}
+   ${L.map(p=>`<div class="kc" style="border-left-color:${p.pillar_color||'var(--primary)'}" onclick="openP('${p.id}')"><span class="code">${p.code}</span><b>${esc(p.display_name)}</b><div class="row" style="flex-wrap:wrap">${chip(p.stage)}${p.target_publish_date?`<span class="small muted">📅 ${fmt(p.target_publish_date)}</span>`:''}</div></div>`).join('')||(I.length?'':'<div class="small muted" style="text-align:center;padding:12px">—</div>')}</div>`}).join('')}</div>`;
 }
 function cal(){
   const t=today(); S.calMonth ??= t.slice(0,7);
