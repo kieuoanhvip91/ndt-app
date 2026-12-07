@@ -465,7 +465,7 @@ const ytId = u => (u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)||[]
 const safeUrl = u => /^https:\/\//i.test(u||'') ? esc(u) : '#';
 window.openP = async (id, tab) => {
   const p=S.data.projects.find(x=>x.id===id); if(!p) return;
-  tab = tab || S.ptab?.[id] || 'ov'; S.ptab = {...S.ptab, [id]:tab};
+  tab = tab || (p.stage==='Script Review'?'sc':S.ptab?.[id]) || 'ov'; S.ptab = {...S.ptab, [id]:tab};
   const T=S.data.tasks.filter(x=>x.project_id===id), E=await q(sb.from('workflow_events').select('*').eq('project_id',id).order('created_at'));
   const sc=S.data.scripts.filter(s=>s.project_id===id).sort((a,b)=>b.version-a.version), i=STAGES.indexOf(['Paused','Blocked'].includes(p.stage)?p.resume_stage:p.stage);
   const next=STAGES[i+1], books=S.data.books, linked=S.data.pb.filter(x=>x.project_id===id).map(x=>x.book_id);
@@ -474,6 +474,7 @@ window.openP = async (id, tab) => {
   const idea = p.idea_id && (S.data.ideas||[]).find(x=>x.id===p.idea_id);
   const ov = `
    ${['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="produceNow('${p.code}')">🎬 ${p.stage==='Scriptwriting'?'Mở lại Script Lab':'Sản xuất ngay'}</button>`:''}
+   ${p.stage==='Script Review'?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="openP('${id}','sc')">📝 Duyệt kịch bản · mở Script Lab</button>`:''}
    ${p.brief?`<details class="card" style="margin-bottom:14px"><summary><b>📋 Creative Brief</b>${idea?` <span class="small muted">· từ ${idea.code}</span>`:''}</summary><div class="script" style="margin-top:8px">${esc(p.brief)}</div></details>`:''}
    <div class="pipe">${STAGES.map((s,k)=>`<span class="${k<i?'done':k===i?'cur':''}">${VI[s]}</span>`).join('')}</div>
    <div class="row" style="flex-wrap:wrap;margin:6px 0 16px">
@@ -500,6 +501,11 @@ window.openP = async (id, tab) => {
    <div class="card" style="margin-top:14px"><h3 class="sec">🕒 Dòng thời gian</h3><div class="tl">${E.map(e=>`<div><b>${e.kind==='stage'?VI[e.to_stage]:e.kind==='created'?'Tạo dự án':e.kind==='script'||e.kind==='publish'?esc(e.note||''):'Đổi ngày đăng '+esc(e.note||'')}</b><div class="small muted">${new Date(e.created_at).toLocaleString('vi-VN')} · ${e.source==='web'?'Web':e.source==='telegram'?'Trợ lý Telegram':esc(e.source)}</div></div>`).join('')}</div></div>`;
   const full = S.data.rules.share_full_script;
   const scv = `
+   ${p.stage==='Script Review'?`<div class="card" style="margin-bottom:14px;border:2px solid var(--mint-dk)"><h3 class="sec">📝 Duyệt kịch bản</h3>
+     <a class="btn pri" style="width:100%;justify-content:center" href="${safeUrl(ref||GPT_SCRIPT_LAB)}" target="_blank" rel="noopener">💬 Mở chat Script Lab ↗</a>
+     ${full?`<textarea class="in" id="d_sc" rows="6" style="margin-top:10px" placeholder="Dán bản kịch bản cuối đã duyệt (không bắt buộc)…"></textarea>`:''}
+     <button class="btn ghost" style="width:100%;justify-content:center;margin-top:10px" onclick="approveSc('${p.code}')">✅ Duyệt kịch bản v${(sc[0]?.status==='In Review'&&!sc[0].content)?sc[0].version:(sc[0]?.version||0)+1} → Chờ quay</button>
+     <p class="small muted" style="margin:8px 0 0">Bàn xong với Script Lab rồi bấm Duyệt. Video tự sang Chờ quay.</p></div>`:''}
    ${ap?`<div class="card"><div class="row"><b>Kịch bản v${ap.version}</b>${scriptChip('Approved')}<div class="grow"></div><span class="small muted">duyệt ${fmt(ap.approved_at?.slice(0,10))}</span></div>
      ${ap.content?`<div class="script">${esc(ap.content)}</div><div class="small muted">${ap.content.trim().split(/\s+/).length} chữ · đọc ~${Math.max(1,Math.round(ap.content.trim().split(/\s+/).length/150))} phút</div>`
        :`<p class="small muted">${full?'Bản này chưa có toàn văn.':'Toàn văn không lưu trong app (Cài đặt › Bảo mật đang tắt). Nội dung nằm ở ChatGPT.'}</p>`}</div>`
@@ -507,10 +513,10 @@ window.openP = async (id, tab) => {
    <div class="card" style="margin-top:14px"><h3 class="sec">💬 Chat ChatGPT</h3>
      ${ref?`<a class="btn ghost" style="width:100%;justify-content:center" href="${safeUrl(ref)}" target="_blank" rel="noopener">Mở cuộc trò chuyện ↗</a><p class="small muted" style="margin:8px 0 0">Link riêng: chỉ mở được khi chị đăng nhập ChatGPT.</p>`:'<p class="small muted" style="margin:0">Chưa gắn chat.</p>'}
      <div class="row" style="margin-top:10px"><input class="in" id="d_ref" placeholder="https://chatgpt.com/c/…" value="${esc(ref||'')}"><button class="btn sm" onclick="saveRef('${p.code}')">Lưu</button></div></div>
-   <div class="card" style="margin-top:14px"><h3 class="sec">＋ Chốt phiên bản mới</h3>
+   ${p.stage==='Script Review'?'':`<div class="card" style="margin-top:14px"><h3 class="sec">＋ Chốt phiên bản mới</h3>
      ${full?`<textarea class="in" id="d_sc" rows="6" placeholder="Dán bản kịch bản cuối đã duyệt…"></textarea>`:'<p class="small muted" style="margin-top:0">Chỉ lưu số phiên bản + ngày duyệt. Muốn lưu toàn văn: bật ở Cài đặt › Bảo mật.</p>'}
      <button class="btn pri" style="margin-top:10px" onclick="approveSc('${p.code}')">Chốt kịch bản v${(sc[0]?.status==='In Review'&&!sc[0].content)?sc[0].version:(sc[0]?.version||0)+1}</button>
-     <p class="small muted" style="margin:8px 0 0">Bản cũ được giữ trong lịch sử, không bị ghi đè.</p></div>
+     <p class="small muted" style="margin:8px 0 0">Bản cũ được giữ trong lịch sử, không bị ghi đè.</p></div>`}
    ${sc.length?`<div class="card" style="margin-top:14px"><h3 class="sec">📚 Lịch sử phiên bản</h3><div class="list">${sc.map(s=>`<div ${s.content?`style="cursor:pointer" onclick="viewSc('${s.id}')"`:''}><b>v${s.version}</b><span class="grow">${scriptChip(s.status)} ${s.content?'<span class="small muted">· có toàn văn</span>':''}</span><span class="small muted">${s.approved_at?'duyệt '+fmt(s.approved_at.slice(0,10)):fmt(s.created_at.slice(0,10))}</span></div>`).join('')}</div></div>`:''}`;
   const pv = `
    ${pubs.length?pubs.map(v=>{const y=v.platform==='YouTube'&&ytId(v.url);return `<div class="card" style="margin-bottom:12px">
