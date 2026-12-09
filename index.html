@@ -471,7 +471,7 @@ window.openP = async (id, tab) => {
   const sc=S.data.scripts.filter(s=>s.project_id===id).sort((a,b)=>b.version-a.version), i=STAGES.indexOf(['Paused','Blocked'].includes(p.stage)?p.resume_stage:p.stage);
   const next=STAGES[i+1], books=S.data.books, linked=S.data.pb.filter(x=>x.project_id===id).map(x=>x.book_id);
   const pubs=S.data.pubs.filter(x=>x.project_id===id), ref=S.data.refs.find(x=>x.project_id===id)?.chatgpt_ref, ap=sc.find(s=>s.status==='Approved');
-  const TABS=[['ov','Tổng quan'],['sc',`Kịch bản${sc.length?' · v'+sc[0].version:''}`],['pub',`Video đã đăng${pubs.length?' · '+pubs.length:''}`]];
+  const TABS=[['ov','Tổng quan'],['sc',`Kịch bản${sc.length?' · v'+sc[0].version:''}`],['pub',`Video đã đăng${pubs.length?' · '+pubs.length:''}`],['cam','🎥 Quay']];
   const idea = p.idea_id && (S.data.ideas||[]).find(x=>x.id===p.idea_id);
   const ov = `
    ${['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="produceNow('${p.code}')">🎬 ${p.stage==='Scriptwriting'?'Mở lại Script Lab':'Sản xuất ngay'}</button>`:''}
@@ -530,14 +530,45 @@ window.openP = async (id, tab) => {
      <div class="pair" style="margin-top:8px"><select class="in" id="d_ppf">${Object.keys(PLAT).map(k=>`<option>${k}</option>`).join('')}</select><input class="in" type="date" id="d_pdate" value="${today()}"></div>
      <button class="btn pri" style="margin-top:10px;width:100%;justify-content:center" onclick="addPub('${p.code}','${id}')">Lưu link</button>
      <p class="small muted" style="margin:8px 0 0">Lần đầu thêm link, video tự chuyển sang “Đã đăng”. Một kịch bản có thể đăng nhiều nền tảng.</p></div>`;
+  const cv = `<div class="card">${ap?.content?`<b>Kịch bản v${ap.version}</b><p class="small muted">${ap.content.trim().split(/\s+/).length} chữ · đọc ~${Math.max(1,Math.round(ap.content.trim().split(/\s+/).length/150))} phút</p>
+     <button class="btn pri" style="width:100%;justify-content:center" onclick="prompter('${ap.id}')">🎥 Mở camera + chữ chạy</button>
+     <p class="small muted" style="margin:8px 0 0">Bấm ⏺ để quay, chữ tự chạy. Chạm vào chữ để tạm dừng/chạy tiếp. Quay xong bấm 💾 để lưu video vào máy.</p>`
+     :empty('📝','Chưa có toàn văn kịch bản đã duyệt.<br>Vào tab Kịch bản → ✏️ Sửa để dán kịch bản.')}</div>`;
   $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="drawer">
    <div class="row"><span class="code" style="font-size:15px">${p.code}</span>${chip(p.stage)}<div class="grow"></div><button class="btn sm ghost" onclick="closeLayer()">✕</button></div>
    <h2 style="margin:8px 0 4px">${esc(p.display_name)}</h2><div class="row">${pillarChip(p)}${pri(p.priority)}</div>
    <div class="tabs ptabs">${TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="openP('${id}','${k}')">${l}</button>`).join('')}</div>
-   ${({ov,sc:scv,pub:pv})[tab]}
+   ${({ov,sc:scv,pub:pv,cam:cv})[tab]}
   </div>`;
 };
 window.detectPf = detectPf;
+// Máy nhắc chữ: camera trước + chữ chạy + quay bằng MediaRecorder (không thư viện ngoài)
+window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let st;
+  try { st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1080},height:{ideal:1920}},audio:true}); }
+  catch(e){ return toast('Không mở được camera: chị cho phép Camera + Micro trong trình duyệt',1); }
+  const P={st,sp:40,run:false,raf:0,last:0,rec:null,chunks:[],blob:null};
+  document.body.insertAdjacentHTML('beforeend',`<div id="pr" style="position:fixed;inset:0;z-index:99;background:#000;color:#fff">
+   <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+   <div id="pr_t" style="position:absolute;left:0;right:0;top:0;height:45%;overflow:hidden;background:rgba(0,0,0,.45);padding:40vh 18px 40vh;font-size:26px;line-height:1.45;font-weight:600;white-space:pre-wrap">${esc(s.content)}</div>
+   <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.7))">
+    <button class="btn ghost" id="pr_x">✕</button><button class="btn ghost" id="pr_sl">🐢</button><span id="pr_sp" class="small">40</span><button class="btn ghost" id="pr_sf">🐇</button>
+    <button class="btn pri" id="pr_r">⏺ Quay</button><button class="btn pri" id="pr_s" style="display:none">💾 Lưu</button></div></div>`);
+  const v=$('#pr_v'), t=$('#pr_t'), rb=$('#pr_r'), sb2=$('#pr_s'); v.srcObject=st;
+  const tick=ts=>{ if(P.run){ t.scrollTop+=P.sp*(ts-(P.last||ts))/1000; } P.last=ts; P.raf=requestAnimationFrame(tick); }; P.raf=requestAnimationFrame(tick);
+  t.onclick=()=>{P.run=!P.run;};
+  const setSp=d=>{P.sp=Math.max(10,Math.min(150,P.sp+d)); $('#pr_sp').textContent=P.sp;}; $('#pr_sl').onclick=()=>setSp(-10); $('#pr_sf').onclick=()=>setSp(10);
+  const mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+  rb.onclick=()=>{ if(!window.MediaRecorder) return toast('Trình duyệt này không quay được, chị thử Safari/Chrome mới',1);
+    if(P.rec?.state==='recording'){ P.rec.stop(); P.run=false; rb.textContent='⏺ Quay lại'; return; }
+    P.chunks=[]; P.rec=new MediaRecorder(st,mime?{mimeType:mime}:{}); P.rec.ondataavailable=e=>e.data.size&&P.chunks.push(e.data);
+    P.rec.onstop=()=>{ P.blob=new Blob(P.chunks,{type:P.rec.mimeType||mime}); sb2.style.display=''; };
+    t.scrollTop=0; sb2.style.display='none'; P.rec.start(1000); P.run=true; rb.textContent='⏹ Dừng'; };
+  sb2.onclick=async()=>{ const ext=(P.blob.type||'').includes('mp4')?'mp4':'webm', f=new File([P.blob],`${s.script_code||"video"}_${Date.now()}.${ext}`,{type:P.blob.type});
+    if(navigator.canShare?.({files:[f]})) { try{ await navigator.share({files:[f]}); return; }catch(e){ if(e.name==='AbortError') return; } }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); };
+  $('#pr_x').onclick=()=>{ if(P.rec?.state==='recording'&&!confirm('Đang quay, thoát sẽ mất video. Thoát?')) return;
+    if(P.rec?.state==='recording') P.rec.stop(); cancelAnimationFrame(P.raf); st.getTracks().forEach(k=>k.stop()); $('#pr').remove(); };
+};
 window.saveRef = async code => { const u=$('#d_ref').value.trim(); if(u&&!/^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(u)) return toast('Link phải là chatgpt.com',1);
   const pid=S.data.projects.find(p=>p.code===code).id;
   await q(u?sb.from('project_refs').upsert({project_id:pid,chatgpt_ref:u}):sb.from('project_refs').delete().eq('project_id',pid)); toast('Đã lưu ✓'); await load(); render(); openP(pid); };
