@@ -507,7 +507,7 @@ window.openP = async (id, tab) => {
      ${full?`<textarea class="in" id="d_sc" rows="6" style="margin-top:10px" placeholder="Dán bản kịch bản cuối đã duyệt (không bắt buộc)…"></textarea>`:''}
      <button class="btn ghost" style="width:100%;justify-content:center;margin-top:10px" onclick="approveSc('${p.code}')">✅ Duyệt kịch bản v${(sc[0]?.status==='In Review'&&!sc[0].content)?sc[0].version:(sc[0]?.version||0)+1} → Chờ quay</button>
      <p class="small muted" style="margin:8px 0 0">Bàn xong với Script Lab rồi bấm Duyệt. Video tự sang Chờ quay.</p></div>`:''}
-   ${ap?`<div class="card"><div class="row"><b>Kịch bản v${ap.version}</b>${scriptChip('Approved')}<div class="grow"></div><span class="small muted">duyệt ${fmt(ap.approved_at?.slice(0,10))}</span></div>
+   ${ap?`<div class="card"><div class="row"><b>Kịch bản v${ap.version}</b>${scriptChip('Approved')}<div class="grow"></div><span class="small muted">duyệt ${fmt(ap.approved_at?.slice(0,10))}</span><button class="btn sm" style="margin-left:8px" onclick="viewSc('${ap.id}');editSc('${ap.id}')">✏️ Sửa</button></div>
      ${ap.content?`<div class="script">${esc(ap.content)}</div><div class="small muted">${ap.content.trim().split(/\s+/).length} chữ · đọc ~${Math.max(1,Math.round(ap.content.trim().split(/\s+/).length/150))} phút</div>`
        :`<p class="small muted">${full?'Bản này chưa có toàn văn.':'Toàn văn không lưu trong app (Cài đặt › Bảo mật đang tắt). Nội dung nằm ở ChatGPT.'}</p>`}</div>`
      :`<div class="card">${empty('📝','Chưa có kịch bản được duyệt.<br>Chị nhắn Trợ lý “<b>CHỐT KỊCH BẢN '+p.code+'</b>” khi đã chốt trong ChatGPT.')}</div>`}
@@ -551,7 +551,14 @@ window.approveSc = async (code,stay) => { const c=$('#d_sc')?.value.trim()||null
   const r=await q(sb.rpc('approve_and_queue',{p_code:code,p_content:c,p_ref:S.data.refs.find(x=>x.project_id===pid)?.chatgpt_ref||null}));
   toast('Đã chốt v'+r.version+' ✓'); await load(); render(); stay?closeLayer():openP(pid,'sc'); };
 window.viewSc = id => { const s=S.data.scripts.find(x=>x.id===id);
-  $('#layer').insertAdjacentHTML('beforeend',`<div class="scrim" style="z-index:30" onclick="this.nextSibling.remove();this.remove()"></div><div class="modal" style="z-index:31"><h3>${esc(s.script_code)} ${scriptChip(s.status)}</h3><div class="script">${esc(s.content)}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="this.closest('.modal').previousSibling.remove();this.closest('.modal').remove()">Đóng</button></div></div>`); };
+  $('#layer').insertAdjacentHTML('beforeend',`<div class="scrim" style="z-index:30" onclick="this.nextSibling.remove();this.remove()"></div><div class="modal" style="z-index:31"><h3>${esc(s.script_code)} ${scriptChip(s.status)}</h3><div class="script" id="sc_box">${s.content?esc(s.content):'<span class="muted">Chưa có toàn văn.</span>'}</div><div class="row" id="sc_act" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" onclick="this.closest('.modal').previousSibling.remove();this.closest('.modal').remove()">Đóng</button><button class="btn pri" onclick="editSc('${s.id}')">✏️ Sửa kịch bản</button></div></div>`); };
+window.editSc = id => { const s=S.data.scripts.find(x=>x.id===id);
+  $('#sc_box').outerHTML=`<textarea class="in" id="sc_ed" rows="14" style="margin:10px 0">${esc(s.content||'')}</textarea>`;
+  $('#sc_act').innerHTML=`<button class="btn ghost" onclick="this.closest('.modal').previousSibling.remove();this.closest('.modal').remove()">Huỷ</button><button class="btn pri" onclick="saveSc('${id}')">💾 Lưu</button>`; $('#sc_ed').focus(); };
+window.saveSc = async id => { const c=$('#sc_ed').value.trim(); if(!c) return toast('Kịch bản đang trống',1);
+  if(!S.data.rules.share_full_script) return toast('Cài đặt › Bảo mật đang tắt lưu toàn văn',1);
+  await q(sb.from('script_metadata').update({content:c}).eq('id',id)); const pid=S.data.scripts.find(x=>x.id===id).project_id;
+  const inDrawer=!!$('.drawer'); toast('Đã lưu kịch bản ✓'); closeLayer(); await load(); render(); if(inDrawer) openP(pid,'sc'); };
 window.addPub = async (code,pid) => { const u=$('#d_purl').value.trim(); if(!/^https:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
   await q(sb.rpc('add_publication',{p_code:code,p_url:u,p_platform:$('#d_ppf').value,p_date:$('#d_pdate').value||null})); toast('Đã lưu video 🎬'); await load(); render(); openP(pid,'pub'); };
 window.delPub = async (id,pid) => { if(!confirm('Xoá link video này?')) return; await q(sb.from('publications').delete().eq('id',id)); toast('Đã xoá'); await load(); render(); openP(pid,'pub'); };
@@ -639,8 +646,8 @@ window.swap = async (a,b) => { const A=S.data.pillars.find(x=>x.id===a), B=S.dat
 /* ---------- scripts ---------- */
 function scripts(){
   const L=S.data.scripts.filter(s=>s.status==='Approved');
-  return header('Kịch bản','Kịch bản đã chốt. Bấm 1 dòng để đọc script.')+`<div class="card" style="padding:6px 8px;overflow-x:auto">${L.length?`<table><tr><th>Mã KB</th><th>Video</th><th>Bản</th><th>Trạng thái</th><th>Tạo</th><th>Duyệt</th><th>Video</th></tr>
-   ${L.map(s=>`<tr class="click" onclick="${s.content?`viewSc('${s.id}')`:"toast('Bản này chưa lưu toàn văn',1)"}"><td class="code">${esc(s.script_code||'')}</td><td>${esc(s.content_projects?.display_name)}</td><td>v${s.version}</td><td>${scriptChip(s.status)}</td><td class="small">${fmt(s.created_at.slice(0,10))}</td><td class="small">${s.approved_at?fmt(s.approved_at.slice(0,10)):'—'}</td><td>${S.data.pubs.filter(v=>v.project_id===s.project_id).map(v=>`<a href="${safeUrl(v.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${v.platform}">${v.platform==='Khác'?'🔗':v.platform[0]}↗</a>`).join(' ')||'—'}</td></tr>`).join('')}</table>`:empty('📝','Chưa có kịch bản nào.<br>Ghi ý tưởng → ✅ Chốt ý tưởng → 🎬 Sản xuất ngay.')+'<div style="text-align:center;margin-bottom:14px">'+newBtn+'</div>'}</div>`;
+  return header('Kịch bản','Kịch bản đã chốt. Bấm 1 dòng để đọc hoặc ✏️ sửa.')+`<div class="card" style="padding:6px 8px;overflow-x:auto">${L.length?`<table><tr><th>Mã KB</th><th>Video</th><th>Bản</th><th>Trạng thái</th><th>Tạo</th><th>Duyệt</th><th>Video</th></tr>
+   ${L.map(s=>`<tr class="click" onclick="viewSc('${s.id}')"><td class="code">${esc(s.script_code||'')}</td><td>${esc(s.content_projects?.display_name)}</td><td>v${s.version}</td><td>${scriptChip(s.status)}</td><td class="small">${fmt(s.created_at.slice(0,10))}</td><td class="small">${s.approved_at?fmt(s.approved_at.slice(0,10)):'—'}</td><td>${S.data.pubs.filter(v=>v.project_id===s.project_id).map(v=>`<a href="${safeUrl(v.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${v.platform}">${v.platform==='Khác'?'🔗':v.platform[0]}↗</a>`).join(' ')||'—'}</td></tr>`).join('')}</table>`:empty('📝','Chưa có kịch bản nào.<br>Ghi ý tưởng → ✅ Chốt ý tưởng → 🎬 Sản xuất ngay.')+'<div style="text-align:center;margin-bottom:14px">'+newBtn+'</div>'}</div>`;
 }
 
 /* ---------- settings ---------- */
