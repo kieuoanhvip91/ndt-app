@@ -545,8 +545,8 @@ window.detectPf = detectPf;
 // Máy nhắc chữ: camera trước + chữ chạy + quay bằng MediaRecorder (không thư viện ngoài)
 window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let st;
   let err; const Q=JSON.parse(localStorage.prQ||'{"r":"HD","f":30}'), W={HD:[1920,1080],'4K':[3840,2160]};
-  const cam=()=>({video:{facingMode:'user',width:{ideal:W[Q.r][0]},height:{ideal:W[Q.r][1]},frameRate:{ideal:Q.f}},audio:true});
-  for (const c of [cam(),{video:{facingMode:'user'},audio:true},{video:true,audio:true},{video:{facingMode:'user'}}]) {
+  const cam=(m)=>({video:{facingMode:'user',width:{ideal:W[Q.r][0]},height:{ideal:W[Q.r][1]},frameRate:m?{ideal:Q.f,min:Q.f}:{ideal:Q.f}},audio:true});
+  for (const c of [cam(1),cam(),{video:{facingMode:'user'},audio:true},{video:true,audio:true},{video:{facingMode:'user'}}]) {
     try { st=await navigator.mediaDevices.getUserMedia(c); break; } catch(e){ err=e; if(e.name==='NotAllowedError') break; }
   }
   if(!st) return toast(err&&err.name==='NotAllowedError'
@@ -555,18 +555,18 @@ window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let s
   const P={st,Q,sp:40,run:false,raf:0,last:0,rec:null,chunks:[],blob:null};
   document.body.insertAdjacentHTML('beforeend',`<div id="pr" style="position:fixed;inset:0;z-index:99;background:#000;color:#fff">
    <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
-   <div id="pr_t" style="position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);height:32%;overflow:hidden;border-radius:12px;background:rgba(0,0,0,.5);padding:10px 16px 32vh;font-size:30px;line-height:1.8;letter-spacing:.04em;word-spacing:.15em;font-weight:600;white-space:pre-wrap">${esc(s.content)}</div>
+   <div id="pr_t" style="position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);height:32%;overflow:hidden;border-radius:12px;background:rgba(0,0,0,.5);padding:10px 16px 32vh;font-size:30px;line-height:1.8;letter-spacing:.04em;word-spacing:.15em;font-weight:600;white-space:pre-wrap"><div id="pr_in" style="will-change:transform">${esc(s.content)}</div></div>
    <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.7))">
     <button class="btn ghost" id="pr_x">✕</button><button class="btn ghost" id="pr_sl">🐢</button><span id="pr_sp" class="small">40</span><button class="btn ghost" id="pr_sf">🐇</button><button class="btn ghost" id="pr_q"></button>
     <button class="btn pri" id="pr_r">⏺ Quay</button><button class="btn pri" id="pr_s" style="display:none">💾 Lưu</button></div></div>`);
   const v=$('#pr_v'), t=$('#pr_t'), rb=$('#pr_r'), sb2=$('#pr_s'); v.srcObject=st;
-  const tick=ts=>{ if(P.run){ t.scrollTop+=P.sp*(ts-(P.last||ts))/1000; } P.last=ts; P.raf=requestAnimationFrame(tick); }; P.raf=requestAnimationFrame(tick);
+  const ti=$('#pr_in'); P.y=0; const tick=ts=>{ if(P.run){ P.y=Math.min(P.y+P.sp*(ts-(P.last||ts))/1000, ti.offsetHeight); ti.style.transform=`translate3d(0,${-P.y}px,0)`; } P.last=ts; P.raf=requestAnimationFrame(tick); }; P.raf=requestAnimationFrame(tick);
   t.onclick=()=>{P.run=!P.run;};
   // Chất lượng: bấm xoay vòng HD·24/30/60 → 4K·24/30/60 (giống app Camera)
-  const qs=[['HD',24],['HD',30],['HD',60],['4K',24],['4K',30],['4K',60]], ql=()=>{ const s2=st.getVideoTracks()[0].getSettings(); $('#pr_q').textContent=`${Q.r}·${Q.f}`+(s2.height?` (${Math.min(s2.width,s2.height)}p)`:''); }; ql();
+  const qs=[['HD',24],['HD',30],['HD',60],['4K',24],['4K',30],['4K',60]], ql=()=>{ const s2=st.getVideoTracks()[0].getSettings(); $('#pr_q').textContent=`${Q.r}·${Q.f}`+(s2.height?` (${Math.min(s2.width,s2.height)}p${s2.frameRate?'·'+Math.round(s2.frameRate)+'fps':''})`:''); }; ql();
   $('#pr_q').onclick=async()=>{ if(P.rec?.state==='recording') return toast('Dừng quay rồi mới đổi chất lượng',1);
     const i=qs.findIndex(x=>x[0]===Q.r&&x[1]===Q.f); [Q.r,Q.f]=qs[(i+1)%qs.length]; localStorage.prQ=JSON.stringify(Q);
-    st.getTracks().forEach(k=>k.stop()); try{ st=P.st=await navigator.mediaDevices.getUserMedia(cam()); }catch(e){ st=P.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}); }
+    st.getTracks().forEach(k=>k.stop()); try{ st=P.st=await navigator.mediaDevices.getUserMedia(cam(1)).catch(()=>navigator.mediaDevices.getUserMedia(cam())); }catch(e){ st=P.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}); }
     v.srcObject=st; ql(); };
   const setSp=d=>{P.sp=Math.max(10,Math.min(150,P.sp+d)); $('#pr_sp').textContent=P.sp;}; $('#pr_sl').onclick=()=>setSp(-10); $('#pr_sf').onclick=()=>setSp(10);
   const mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
@@ -574,7 +574,7 @@ window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let s
     if(P.rec?.state==='recording'){ P.rec.stop(); P.run=false; rb.textContent='⏺ Quay lại'; return; }
     P.chunks=[]; P.rec=new MediaRecorder(st,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:(Q.r==='4K'?40e6:12e6)*(Q.f>30?1.5:1),audioBitsPerSecond:128e3}); P.rec.ondataavailable=e=>e.data.size&&P.chunks.push(e.data);
     P.rec.onstop=()=>{ P.blob=new Blob(P.chunks,{type:P.rec.mimeType||mime}); sb2.style.display=''; };
-    t.scrollTop=0; sb2.style.display='none'; P.rec.start(1000); P.run=true; rb.textContent='⏹ Dừng'; };
+    P.y=0; ti.style.transform=''; sb2.style.display='none'; P.rec.start(); P.run=true; rb.textContent='⏹ Dừng'; };
   sb2.onclick=async()=>{ const ext=(P.blob.type||'').includes('mp4')?'mp4':'webm', f=new File([P.blob],`${s.script_code||"video"}_${Date.now()}.${ext}`,{type:P.blob.type});
     if(navigator.canShare?.({files:[f]})) { try{ await navigator.share({files:[f]}); return; }catch(e){ if(e.name==='AbortError') return; } }
     const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); };
