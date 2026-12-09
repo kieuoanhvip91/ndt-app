@@ -545,7 +545,7 @@ window.detectPf = detectPf;
 // Máy nhắc chữ: camera trước + chữ chạy + quay bằng MediaRecorder (không thư viện ngoài)
 window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let st;
   let err;
-  for (const c of [{video:{facingMode:'user'},audio:true},{video:true,audio:true},{video:{facingMode:'user'}}]) {
+  for (const c of [{video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:true},{video:{facingMode:'user'},audio:true},{video:true,audio:true},{video:{facingMode:'user'}}]) {
     try { st=await navigator.mediaDevices.getUserMedia(c); break; } catch(e){ err=e; if(e.name==='NotAllowedError') break; }
   }
   if(!st) return toast(err&&err.name==='NotAllowedError'
@@ -553,8 +553,8 @@ window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let s
     : 'Không mở được camera ('+(err&&err.name||'?')+'): chị đóng hẳn trình duyệt rồi mở lại thử',1);
   const P={st,sp:40,run:false,raf:0,last:0,rec:null,chunks:[],blob:null};
   document.body.insertAdjacentHTML('beforeend',`<div id="pr" style="position:fixed;inset:0;z-index:99;background:#000;color:#fff">
-   <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)"></video>
-   <div id="pr_t" style="position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);height:22%;overflow:hidden;border-radius:12px;background:rgba(0,0,0,.45);padding:8px 12px 30vh;font-size:17px;line-height:1.4;font-weight:600;white-space:pre-wrap">${esc(s.content)}</div>
+   <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+   <div id="pr_t" style="position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);height:32%;overflow:hidden;border-radius:12px;background:rgba(0,0,0,.5);padding:10px 16px 32vh;font-size:30px;line-height:1.8;letter-spacing:.04em;word-spacing:.15em;font-weight:600;white-space:pre-wrap">${esc(s.content)}</div>
    <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.7))">
     <button class="btn ghost" id="pr_x">✕</button><button class="btn ghost" id="pr_sl">🐢</button><span id="pr_sp" class="small">40</span><button class="btn ghost" id="pr_sf">🐇</button>
     <button class="btn pri" id="pr_r">⏺ Quay</button><button class="btn pri" id="pr_s" style="display:none">💾 Lưu</button></div></div>`);
@@ -565,7 +565,7 @@ window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let s
   const mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
   rb.onclick=()=>{ if(!window.MediaRecorder) return toast('Trình duyệt này không quay được, chị thử Safari/Chrome mới',1);
     if(P.rec?.state==='recording'){ P.rec.stop(); P.run=false; rb.textContent='⏺ Quay lại'; return; }
-    P.chunks=[]; P.rec=new MediaRecorder(st,mime?{mimeType:mime}:{}); P.rec.ondataavailable=e=>e.data.size&&P.chunks.push(e.data);
+    P.chunks=[]; P.rec=new MediaRecorder(st,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:8e6,audioBitsPerSecond:128e3}); P.rec.ondataavailable=e=>e.data.size&&P.chunks.push(e.data);
     P.rec.onstop=()=>{ P.blob=new Blob(P.chunks,{type:P.rec.mimeType||mime}); sb2.style.display=''; };
     t.scrollTop=0; sb2.style.display='none'; P.rec.start(1000); P.run=true; rb.textContent='⏹ Dừng'; };
   sb2.onclick=async()=>{ const ext=(P.blob.type||'').includes('mp4')?'mp4':'webm', f=new File([P.blob],`${s.script_code||"video"}_${Date.now()}.${ext}`,{type:P.blob.type});
