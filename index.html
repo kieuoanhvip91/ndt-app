@@ -544,8 +544,13 @@ window.openP = async (id, tab) => {
 window.detectPf = detectPf;
 // Máy nhắc chữ: camera trước + chữ chạy + quay bằng MediaRecorder (không thư viện ngoài)
 window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let st;
-  try { st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}); }
-  catch(e){ return toast('Không mở được camera: chị cho phép Camera + Micro trong trình duyệt',1); }
+  let err;
+  for (const c of [{video:{facingMode:'user'},audio:true},{video:true,audio:true},{video:{facingMode:'user'}}]) {
+    try { st=await navigator.mediaDevices.getUserMedia(c); break; } catch(e){ err=e; if(e.name==='NotAllowedError') break; }
+  }
+  if(!st) return toast(err&&err.name==='NotAllowedError'
+    ? 'Camera bị chặn: vào Cài đặt > Safari > Camera/Micro chọn Cho phép (hoặc bấm "aA" trên thanh địa chỉ > Cài đặt trang web), rồi tải lại trang'
+    : 'Không mở được camera ('+(err&&err.name||'?')+'): chị đóng hẳn trình duyệt rồi mở lại thử',1);
   const P={st,sp:40,run:false,raf:0,last:0,rec:null,chunks:[],blob:null};
   document.body.insertAdjacentHTML('beforeend',`<div id="pr" style="position:fixed;inset:0;z-index:99;background:#000;color:#fff">
    <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)"></video>
