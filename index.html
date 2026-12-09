@@ -544,12 +544,12 @@ window.openP = async (id, tab) => {
 window.detectPf = detectPf;
 // Máy nhắc chữ: camera trước + chữ chạy + quay bằng MediaRecorder (không thư viện ngoài)
 window.prompter = async id => { const s=S.data.scripts.find(x=>x.id===id); let st;
-  try { st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1080},height:{ideal:1920}},audio:true}); }
+  try { st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}); }
   catch(e){ return toast('Không mở được camera: chị cho phép Camera + Micro trong trình duyệt',1); }
   const P={st,sp:40,run:false,raf:0,last:0,rec:null,chunks:[],blob:null};
   document.body.insertAdjacentHTML('beforeend',`<div id="pr" style="position:fixed;inset:0;z-index:99;background:#000;color:#fff">
-   <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
-   <div id="pr_t" style="position:absolute;left:0;right:0;top:0;height:45%;overflow:hidden;background:rgba(0,0,0,.45);padding:40vh 18px 40vh;font-size:26px;line-height:1.45;font-weight:600;white-space:pre-wrap">${esc(s.content)}</div>
+   <video id="pr_v" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)"></video>
+   <div id="pr_t" style="position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);height:22%;overflow:hidden;border-radius:12px;background:rgba(0,0,0,.45);padding:8px 12px 30vh;font-size:17px;line-height:1.4;font-weight:600;white-space:pre-wrap">${esc(s.content)}</div>
    <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.7))">
     <button class="btn ghost" id="pr_x">✕</button><button class="btn ghost" id="pr_sl">🐢</button><span id="pr_sp" class="small">40</span><button class="btn ghost" id="pr_sf">🐇</button>
     <button class="btn pri" id="pr_r">⏺ Quay</button><button class="btn pri" id="pr_s" style="display:none">💾 Lưu</button></div></div>`);
