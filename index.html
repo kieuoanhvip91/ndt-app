@@ -471,7 +471,7 @@ window.openP = async (id, tab) => {
   const sc=S.data.scripts.filter(s=>s.project_id===id).sort((a,b)=>b.version-a.version), i=STAGES.indexOf(['Paused','Blocked'].includes(p.stage)?p.resume_stage:p.stage);
   const next=STAGES[i+1], books=S.data.books, linked=S.data.pb.filter(x=>x.project_id===id).map(x=>x.book_id);
   const pubs=S.data.pubs.filter(x=>x.project_id===id), ref=S.data.refs.find(x=>x.project_id===id)?.chatgpt_ref, ap=sc.find(s=>s.status==='Approved');
-  const TABS=[['ov','Tổng quan'],['sc',`Kịch bản${sc.length?' · v'+sc[0].version:''}`],['pub',`Video đã đăng${pubs.length?' · '+pubs.length:''}`],['cam','🎥 Quay']];
+  const TABS=[['ov','Tổng quan'],['cam','🎥 Quay'],['sc',`Kịch bản${sc.length?' · v'+sc[0].version:''}`],['pub',`Video đã đăng${pubs.length?' · '+pubs.length:''}`]];
   const idea = p.idea_id && (S.data.ideas||[]).find(x=>x.id===p.idea_id);
   const ov = `
    ${['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="produceNow('${p.code}')">🎬 ${p.stage==='Scriptwriting'?'Mở lại Script Lab':'Sản xuất ngay'}</button>`:''}
@@ -582,7 +582,7 @@ window.approveSc = async (code,stay) => { const c=$('#d_sc')?.value.trim()||null
   const r=await q(sb.rpc('approve_and_queue',{p_code:code,p_content:c,p_ref:S.data.refs.find(x=>x.project_id===pid)?.chatgpt_ref||null}));
   toast('Đã chốt v'+r.version+' ✓'); await load(); render(); stay?closeLayer():openP(pid,'sc'); };
 window.viewSc = id => { const s=S.data.scripts.find(x=>x.id===id);
-  $('#layer').insertAdjacentHTML('beforeend',`<div class="scrim" style="z-index:30" onclick="this.nextSibling.remove();this.remove()"></div><div class="modal" style="z-index:31"><h3>${esc(s.script_code)} ${scriptChip(s.status)}</h3><div class="script" id="sc_box">${s.content?esc(s.content):'<span class="muted">Chưa có toàn văn.</span>'}</div><div class="row" id="sc_act" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" onclick="this.closest('.modal').previousSibling.remove();this.closest('.modal').remove()">Đóng</button><button class="btn pri" onclick="editSc('${s.id}')">✏️ Sửa kịch bản</button></div></div>`); };
+  $('#layer').insertAdjacentHTML('beforeend',`<div class="scrim" style="z-index:30" onclick="this.nextSibling.remove();this.remove()"></div><div class="modal" style="z-index:31"><h3>${esc(s.script_code)} ${scriptChip(s.status)}</h3><div class="script" id="sc_box">${s.content?esc(s.content):'<span class="muted">Chưa có toàn văn.</span>'}</div><div class="row" id="sc_act" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" onclick="this.closest('.modal').previousSibling.remove();this.closest('.modal').remove()">Đóng</button>${s.content?`<button class="btn ghost" onclick="prompter('${s.id}')">🎥 Quay</button>`:''}<button class="btn pri" onclick="editSc('${s.id}')">✏️ Sửa kịch bản</button></div></div>`); };
 window.editSc = id => { const s=S.data.scripts.find(x=>x.id===id);
   $('#sc_box').outerHTML=`<textarea class="in" id="sc_ed" rows="14" style="margin:10px 0">${esc(s.content||'')}</textarea>`;
   $('#sc_act').innerHTML=`<button class="btn ghost" onclick="this.closest('.modal').previousSibling.remove();this.closest('.modal').remove()">Huỷ</button><button class="btn pri" onclick="saveSc('${id}')">💾 Lưu</button>`; $('#sc_ed').focus(); };
