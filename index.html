@@ -477,6 +477,11 @@ window.openP = async (id, tab) => {
   const ov = `
    ${['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="produceNow('${p.code}')">🎬 ${p.stage==='Scriptwriting'?'Mở lại Script Lab':'Sản xuất ngay'}</button>`:''}
    ${p.stage==='Script Review'?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="openP('${id}','sc')">📝 Duyệt kịch bản · mở Script Lab</button>`:''}
+   ${['To Film','Filming','Editing','Quality Check'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="chotDung('${p.code}')">✅ Chốt quay & dựng xong → Phát hành</button>`:''}
+   ${['Ready to Publish','Scheduled'].includes(p.stage)?`<div class="card" style="margin-bottom:14px;border:2px solid var(--mint-dk)"><h3 class="sec">🚀 Đã đăng lên kênh?</h3>
+     <input class="in" id="o_purl" placeholder="Dán link video: tiktok / youtube / facebook / instagram">
+     <button class="btn pri" style="width:100%;justify-content:center;margin-top:10px" onclick="pubNow('${p.code}','${id}')">Lưu link → Đã đăng</button>
+     <p class="small muted" style="margin:8px 0 0">Link được lưu ở tab “Video đã đăng” để theo dõi. Đăng thêm nền tảng khác thì thêm link ở tab đó.</p></div>`:''}
    ${p.brief?`<details class="card" style="margin-bottom:14px"><summary><b>📋 Creative Brief</b>${idea?` <span class="small muted">· từ ${idea.code}</span>`:''}</summary><div class="script" style="margin-top:8px">${esc(p.brief)}</div></details>`:''}
    <div class="pipe">${STAGES.map((s,k)=>`<span class="${k<i?'done':k===i?'cur':''}">${VI[s]}</span>`).join('')}</div>
    <div class="row" style="flex-wrap:wrap;margin:6px 0 16px">
@@ -605,6 +610,9 @@ window.saveSc = async id => { const c=$('#sc_ed').value.trim(); if(!c) return to
   const inDrawer=!!$('.drawer'); toast('Đã lưu kịch bản ✓'); closeLayer(); await load(); render(); if(inDrawer) openP(pid,'sc'); };
 window.addPub = async (code,pid) => { const u=$('#d_purl').value.trim(); if(!/^https:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
   await q(sb.rpc('add_publication',{p_code:code,p_url:u,p_platform:$('#d_ppf').value,p_date:$('#d_pdate').value||null})); toast('Đã lưu video 🎬'); await load(); render(); openP(pid,'pub'); };
+window.chotDung = code => confirm(`Chốt ${code} đã quay & dựng xong, chuyển sang Phát hành?`) && stage(code,'Ready to Publish');
+window.pubNow = async (code,pid) => { const u=$('#o_purl').value.trim(); if(!/^https:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
+  await q(sb.rpc('add_publication',{p_code:code,p_url:u,p_platform:detectPf(u),p_date:today()})); toast('Đã đăng 🎉 Link lưu ở tab Video đã đăng'); await load(); render(); openP(pid,'pub'); };
 window.delPub = async (id,pid) => { if(!confirm('Xoá link video này?')) return; await q(sb.from('publications').delete().eq('id',id)); toast('Đã xoá'); await load(); render(); openP(pid,'pub'); };
 const pillarOpts = sel => { const P=S.data.pillars, roots=P.filter(x=>!x.parent_id);
   return '<option value="">—</option>'+roots.map(r=>`<optgroup label="${esc(r.name)}"><option value="${r.id}" ${sel===r.id?'selected':''}>${esc(r.name)} (chung)</option>${P.filter(c=>c.parent_id===r.id).map(c=>`<option value="${c.id}" ${sel===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join(''); };
