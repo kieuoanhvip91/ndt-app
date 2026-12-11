@@ -330,7 +330,7 @@ function dash(){
     </div>
     <div class="grid" style="align-content:start">
       <div class="card"><h3 class="sec">🤖 Hoạt động của trợ lý</h3>${E.filter(e=>e.source!=='web').slice(0,6).map(evRow).join('')||empty('💬','Khi em cập nhật từ Telegram, hoạt động sẽ hiện ở đây')}</div>
-      <div class="card"><h3 class="sec">📅 Hạn sắp tới</h3>${dl.length||soon.length?`<div class="list">${soon.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><b style="color:var(--action-dk);min-width:44px">${fmt(p.target_publish_date)}</b><span class="grow">Đăng · ${esc(p.display_name)}</span></div>`).join('')}${dl.map(taskRow).join('')}</div>`:empty('🗓️', R.configured?'7 ngày tới chưa có hạn nào':'Chưa cấu hình lịch đăng — bấm ⚙ để cài')}</div>
+      <div class="card"><h3 class="sec">📅 Hạn sắp tới</h3>${dl.length||soon.length?`<div class="list">${soon.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><b style="color:var(--action-dk);min-width:44px">${fmt(p.target_publish_date)}</b><span class="grow">Đăng ${p.publish_time||''} · ${esc(p.display_name)}</span></div>`).join('')}${dl.map(taskRow).join('')}</div>`:empty('🗓️', R.configured?'7 ngày tới chưa có hạn nào':'Chưa cấu hình lịch đăng — bấm ⚙ để cài')}</div>
     </div>
   </div>`;
 }
@@ -445,7 +445,7 @@ function cal(){
   const start=addD(first,-((new Date(first+'T00:00:00Z').getUTCDay()+6)%7));
   const P=S.data.projects, T=S.data.tasks.filter(x=>x.status!=='done'&&x.status!=='locked'&&x.due_date);
   let cells=''; for(let i=0;i<42;i++){ const d=addD(start,i);
-    const evs=P.filter(p=>p.target_publish_date===d).map(p=>`<span class="ev" style="background:var(--coral-50);color:#D9483A" onclick="openP('${p.id}')">🎬 ${p.code} đăng</span>`).join('')
+    const evs=P.filter(p=>p.target_publish_date===d).map(p=>`<span class="ev" style="background:var(--coral-50);color:#D9483A" onclick="openP('${p.id}')">🎬 ${p.publish_time?p.publish_time+' ':''}${p.code} đăng</span>`).join('')
       +T.filter(x=>x.due_date===d).map(x=>`<span class="ev" style="background:var(--primary-50);color:var(--primary)" onclick="openP('${x.project_id}')">${esc(x.title)}</span>`).join('');
     cells+=`<div class="d ${d.slice(0,7)!==S.calMonth?'o':''} ${d===t?'t':''}"><span class="num">${+d.slice(8)}</span>${evs}</div>`; }
   const mv=n=>{const d=new Date(Date.UTC(y,m-1+n,1));return d.toISOString().slice(0,7)};
@@ -502,7 +502,10 @@ window.openP = async (id, tab) => {
    </div>
    <div class="card" style="margin-top:14px"><h3 class="sec">📅 Ngày đăng ${p.publish_confirmed?'<span class="chip" style="background:var(--mint-50);color:var(--mint-dk)">🔒 đã chốt</span>':''}</h3>
      <div class="row"><input type="date" class="in" id="d_pub" value="${p.target_publish_date||''}" style="width:auto"><label class="small"><input type="checkbox" id="d_conf" ${p.publish_confirmed?'checked':''}> Chốt ngày này</label><button class="btn sm" onclick="savePub('${p.code}',${!!p.publish_confirmed})">Cập nhật</button></div>
-     <p class="small muted" style="margin:8px 0 0">Đổi ngày đăng sẽ tự dời hạn quay / dựng / kiểm tra.</p></div>
+     <p class="small muted" style="margin:8px 0 0">Đổi ngày đăng sẽ tự dời hạn quay / dựng / kiểm tra.</p>
+     <label class="f">Giờ đăng</label><input type="time" class="in" id="d_ptime" value="${esc(p.publish_time||'')}" style="width:auto">
+     <label class="f">Caption</label><textarea class="in" id="d_cap" rows="7">${esc(p.caption||'')}</textarea>
+     <div class="row" style="margin-top:8px"><button class="btn sm" onclick="copyCap()">📋 Copy caption</button><button class="btn sm pri" onclick="saveCap('${id}')">Lưu giờ + caption</button></div></div>
    <div class="card" style="margin-top:14px"><h3 class="sec">✅ Việc</h3>${T.length?`<div class="list">${T.map(taskRow).join('')}</div>`:empty('🌿','Chưa có việc')}
      <div class="row" style="margin-top:10px"><input class="in" id="d_task" placeholder="Thêm việc…"><input type="date" class="in" id="d_tdue" style="width:auto"><button class="btn sm pri" onclick="addTask('${id}')">＋</button></div></div>
    <div class="card" style="margin-top:14px"><h3 class="sec">🕒 Dòng thời gian</h3><div class="tl">${E.map(e=>`<div><b>${e.kind==='stage'?VI[e.to_stage]:e.kind==='created'?'Tạo dự án':e.kind==='script'||e.kind==='publish'?esc(e.note||''):'Đổi ngày đăng '+esc(e.note||'')}</b><div class="small muted">${new Date(e.created_at).toLocaleString('vi-VN')} · ${e.source==='web'?'Web':e.source==='telegram'?'Trợ lý Telegram':esc(e.source)}</div></div>`).join('')}</div></div>`;
@@ -633,6 +636,8 @@ window.savePub = async (code,wasConf) => {
   if (wasConf && !confirm('Ngày đăng này đã được chốt. Chị chắc chắn muốn đổi?')) return;
   await q(sb.rpc('set_publish_date',{p_code:code,p_date:d,p_confirmed:c})); toast('Đã cập nhật ngày đăng'); await load(); render(); openP(S.data.projects.find(p=>p.code===code).id);
 };
+window.copyCap=async()=>{const t=$('#d_cap'); try{await navigator.clipboard.writeText(t.value);}catch(e){t.select();document.execCommand('copy');} toast('Đã copy caption ✓');};
+window.saveCap=async id=>{await q(sb.from('content_projects').update({publish_time:$('#d_ptime').value||null,caption:$('#d_cap').value,updated_at:new Date().toISOString()}).eq('id',id)); toast('Đã lưu'); await load(); render(); openP(id);};
 window.addTask = async id => { const t=$('#d_task').value.trim(); if(!t) return; await q(sb.from('tasks').insert({project_id:id,title:t,due_date:$('#d_tdue').value||null})); toast('Đã thêm việc'); await load(); render(); openP(id); };
 window.delP = async (id,code) => { if(!confirm(`Xoá hẳn ${code} và toàn bộ việc, lịch sử của nó? Không khôi phục được.`)) return; await q(sb.from('content_projects').delete().eq('id',id)); closeLayer(); toast('Đã xoá '+code); refresh(); };
 
