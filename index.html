@@ -693,6 +693,14 @@ let KIMG=null;
 // ponytail: ảnh nén thành data URL lưu thẳng trong cột img (≤~800KB); nhiều ảnh nặng thì chuyển sang Supabase Storage
 window.kitNoImg=()=>{ KIMG=''; $('#k_pv').innerHTML=''; };
 window.kitImg=inp=>{ const f=inp.files[0]; if(!f) return; const im=new Image(); im.onload=()=>{ const k=Math.min(1,1000/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=im.width*k; c.height=im.height*k; c.getContext('2d').drawImage(im,0,0,c.width,c.height); KIMG=c.toDataURL('image/jpeg',0.8); URL.revokeObjectURL(im.src); $('#k_pv').innerHTML=`<img src="${KIMG}" style="max-width:100%;max-height:160px;border-radius:8px;margin-top:6px"><button class="btn sm ghost" onclick="kitNoImg()">Bỏ ảnh</button>`; }; im.onerror=()=>toast('Không đọc được ảnh',1); im.src=URL.createObjectURL(f); };
+// lấy mã màu từ ảnh chụp: gom pixel theo ô màu 4 bit/kênh, lấy 6 màu nhiều nhất; ảnh bỏ ngay, không lưu
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+window.kitSet=c=>{ $('#k_c').value=c; $('#k_cp').value=c; };
+window.kitPick=inp=>{ const f=inp.files[0]; if(!f) return; const im=new Image(); im.onload=()=>{ const k=Math.min(1,120/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,im.width*k|0); c.height=Math.max(1,im.height*k|0); const g=c.getContext('2d'); g.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(im.src); inp.value='';
+  const d=g.getImageData(0,0,c.width,c.height).data, B={}; for(let i=0;i<d.length;i+=4){ if(d[i+3]<128) continue; const key=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4), b=B[key]||(B[key]=[0,0,0,0]); b[0]+=d[i]; b[1]+=d[i+1]; b[2]+=d[i+2]; b[3]++; }
+  const top=Object.values(B).sort((a,b)=>b[3]-a[3]).slice(0,6).map(b=>hex(b[0]/b[3],b[1]/b[3],b[2]/b[3])); if(!top.length) return toast('Không lấy được màu',1);
+  kitSet(top[0]); $('#k_sw').innerHTML='<span class="small muted" style="width:100%">Bấm chọn màu:</span>'+top.map(x=>`<button title="${x}" onclick="kitSet('${x}')" style="width:40px;height:40px;border-radius:8px;border:1px solid #0003;background:${x};cursor:pointer"></button>`).join(''); };
+  im.onerror=()=>toast('Không đọc được ảnh',1); im.src=URL.createObjectURL(f); };
 // ảnh bảng màu: mỗi màu 1 ô to (dễ hút màu bằng ống hút CapCut) + tên + mã
 window.kitPalette=async ()=>{ const C=(S.data.kit||[]).filter(x=>x.grp===5&&x.color); if(!C.length) return toast('Chưa có màu nào',1);
   const W=1080,H=200, cv=document.createElement('canvas'); cv.width=W; cv.height=H*C.length; const g=cv.getContext('2d');
@@ -707,7 +715,7 @@ window.openKit=(gi,id)=>{ KIMG=null; const [ic,g,ph,dh]=KIT_G[gi], x=(S.data.kit
    ${gi===5?`<label class="f">Mã màu</label><div class="row"><input type="color" id="k_cp" value="${x.color||'#FF6B6B'}" oninput="$('#k_c').value=this.value.toUpperCase()" style="width:48px;height:40px;padding:0;border:none"><input class="in grow" id="k_c" value="${x.color||'#FF6B6B'}" placeholder="#FF6B6B" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value))$('#k_cp').value=this.value"></div>`:''}
    <label class="f">Ghi chú</label><textarea class="in" id="k_d" rows="3" placeholder="${dh}">${esc(x.detail||'')}</textarea>
    <label class="f">Link</label><input class="in" id="k_u" placeholder="https://…" value="${esc(x.url||'')}">
-   <label class="f">Ảnh (chụp màn hình font…)</label><input type="file" accept="image/*" class="in" onchange="kitImg(this)">
+   ${gi===5?`<label class="f">📷 Ảnh chụp màu → tự lấy mã (ảnh không lưu)</label><input type="file" accept="image/*" class="in" onchange="kitPick(this)"><div id="k_sw" class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"></div>`:`<label class="f">Ảnh (chụp màn hình font…)</label><input type="file" accept="image/*" class="in" onchange="kitImg(this)">`}
    <div id="k_pv">${x.img?`<img src="${x.img}" style="max-width:100%;max-height:160px;border-radius:8px;margin-top:6px"><button class="btn sm ghost" onclick="kitNoImg()">Bỏ ảnh</button>`:''}</div>
    <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="addKit(${gi},'${id||''}')">${id?'Lưu':'Thêm'}</button></div></div>`;
   setTimeout(()=>$('#k_t').focus(),50); };
