@@ -223,7 +223,7 @@ window.toast = (m,err) => { const t=document.createElement('div'); t.className='
 
 async function q(p){ const {data,error}=await p; if(error){toast('Lỗi: '+error.message,1); throw error;} return data; }
 async function load(){
-  const [projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips] = await Promise.all([
+  const [projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal] = await Promise.all([
     q(sb.from('project_overview').select('*').order('code')),
     q(sb.from('tasks').select('*, content_projects(code,display_name)').order('due_date',{nullsFirst:false})),
     q(sb.from('content_pillars').select('*').order('sort')),
@@ -235,8 +235,9 @@ async function load(){
     q(sb.from('publications').select('*').order('published_at',{ascending:false})),
     q(sb.from('project_refs').select('*')),
     q(sb.from('ideas').select('*').order('created_at',{ascending:false})),
-    q(sb.from('video_tips').select('*').order('grp').order('sort').order('created_at'))]);
-  S.data = {projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips};
+    q(sb.from('video_tips').select('*').order('grp').order('sort').order('created_at')),
+    q(sb.from('video_journal').select('*').order('logged_on',{ascending:false}).order('created_at',{ascending:false}))]);
+  S.data = {projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal};
 }
 async function refresh(){ await load(); render(); }
 
@@ -430,8 +431,8 @@ window.produceNow=async code=>{const p=S.data.projects.find(x=>x.code===code);
 
 /* ---------- studio ---------- */
 function studio(){
-  const v=S.studioView, tabs=`<div class="tabs">${[['kanban','Kanban'],['cal','Lịch'],['tasks','Việc của tôi']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.studioView='${k}';render()">${l}</button>`).join('')}</div>`;
-  return header('Xưởng sản xuất','Theo dõi từng video từ ý tưởng tới lúc đăng',tabs+newBtn)+({kanban,cal,tasks:myTasks})[v]();
+  const v=S.studioView, tabs=`<div class="tabs">${[['kanban','Kanban'],['cal','Lịch'],['tasks','Việc của tôi'],['journal','📓 Nhật ký']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.studioView='${k}';render()">${l}</button>`).join('')}</div>`;
+  return header('Xưởng sản xuất','Theo dõi từng video từ ý tưởng tới lúc đăng',tabs+newBtn)+({kanban,cal,tasks:myTasks,journal})[v]();
 }
 function kanban(){
   const P=S.data.projects;
@@ -538,7 +539,8 @@ window.openP = async (id, tab) => {
      <input class="in" id="d_purl" placeholder="https://www.tiktok.com/… / instagram / facebook / youtube" oninput="document.getElementById('d_ppf').value=detectPf(this.value)">
      <div class="pair" style="margin-top:8px"><select class="in" id="d_ppf">${Object.keys(PLAT).map(k=>`<option>${k}</option>`).join('')}</select><input class="in" type="date" id="d_pdate" value="${today()}"></div>
      <button class="btn pri" style="margin-top:10px;width:100%;justify-content:center" onclick="addPub('${p.code}','${id}')">Lưu link</button>
-     <p class="small muted" style="margin:8px 0 0">Lần đầu thêm link, video tự chuyển sang “Đã đăng”. Một kịch bản có thể đăng nhiều nền tảng.</p></div>`;
+     <p class="small muted" style="margin:8px 0 0">Lần đầu thêm link, video tự chuyển sang “Đã đăng”. Một kịch bản có thể đăng nhiều nền tảng.</p></div>
+   <button class="btn" style="width:100%;justify-content:center;margin-top:12px" onclick="openJ('','${id}')">📓 Ghi nhật ký / số liệu cho video này</button>`;
   const cv = `<div class="card">${ap?.content?`<b>Kịch bản v${ap.version}</b><p class="small muted">${ap.content.trim().split(/\s+/).length} chữ · đọc ~${Math.max(1,Math.round(ap.content.trim().split(/\s+/).length/150))} phút</p>
      <button class="btn pri" style="width:100%;justify-content:center" onclick="prompter('${ap.id}')">🎥 Mở camera + chữ chạy</button>
      <p class="small muted" style="margin:8px 0 0">Bấm ⏺ để quay, chữ tự chạy. Chạm vào chữ để tạm dừng/chạy tiếp. Quay xong bấm 💾 để lưu video vào máy.</p>`
@@ -679,6 +681,64 @@ window.openTip=gi=>{
 window.addTip=async gi=>{ const t=$('#t_t').value.trim(); if(!t) return toast('Chị nhập bài học',1);
   const u=$('#t_u').value.trim(); if(u&&!/^https?:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
   await q(sb.from('video_tips').insert({grp:gi,title:t,detail:$('#t_d').value.trim()||null,source:$('#t_s').value.trim()||null,url:u||null,sort:999})); closeLayer(); toast('Đã thêm bài học ✓'); refresh(); };
+/* ---------- nhật ký video (bảng video_journal) ---------- */
+// Giai đoạn 1: bài học sau mỗi video. Giai đoạn 2 (khi đã đăng): nhập số liệu tay + nhờ AI (ChatGPT) đánh giá.
+// ponytail: số liệu nhập tay, AI qua copy-prompt; tự kéo số liệu khi có TikTok/YouTube API
+const MET=[['views','Lượt xem'],['likes','Tim'],['comments','Bình luận'],['shares','Chia sẻ'],['saves','Lưu'],['follows','Follow mới'],['avg_watch_sec','Xem TB (giây)'],['watch_full_pct','% xem hết']];
+const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
+const jRates=j=>j.views?`Tương tác ${pct((j.likes||0)+(j.comments||0)+(j.shares||0)+(j.saves||0),j.views)} · Lưu ${pct(j.saves||0,j.views)} · Chia sẻ ${pct(j.shares||0,j.views)}`:'';
+function journal(){ const J=S.data.journal||[], P=S.data.projects, pc=id=>P.find(x=>x.id===id);
+  const n=J.filter(j=>j.views).length;
+  return `<div class="row" style="margin-bottom:12px"><span class="small muted grow">Sau mỗi video ghi lại điều làm tốt, điều học được, lần sau sửa gì. Video đã đăng thì thêm số liệu và bấm 🤖 để AI đánh giá.</span><button class="btn pri" onclick="openJ()">＋ Ghi nhật ký</button></div>
+  ${n>=2?`<div class="card" style="margin-bottom:12px"><div class="row"><b class="grow">📊 ${n} video có số liệu</b><button class="btn sm" onclick="aiJ()">🤖 AI so sánh các video</button></div></div>`:''}
+  ${J.length?J.map(j=>{const p=pc(j.project_id);return `<div class="card" style="margin-bottom:10px">
+    <div class="row">${p?`<span class="code" style="cursor:pointer" onclick="openP('${p.id}')">${p.code}</span><b class="grow">${esc(p.display_name)}</b>`:'<b class="grow">Ghi chung</b>'}<span class="small muted">${fmt(j.logged_on)}</span></div>
+    ${j.went_well?`<p class="small" style="white-space:pre-wrap;margin:6px 0">✅ <b>Làm tốt:</b> ${esc(j.went_well)}</p>`:''}
+    ${j.learned?`<p class="small" style="white-space:pre-wrap;margin:6px 0">💡 <b>Học được:</b> ${esc(j.learned)}</p>`:''}
+    ${j.improve_next?`<p class="small" style="white-space:pre-wrap;margin:6px 0">🔧 <b>Lần sau:</b> ${esc(j.improve_next)}</p>`:''}
+    ${j.views!=null?`<div class="small" style="margin:8px 0;padding:8px;border-radius:10px;background:var(--bg)">📈 ${j.platform?esc(j.platform)+' · ':''}${j.days_after!=null?'sau '+j.days_after+' ngày · ':''}${MET.filter(([k])=>j[k]!=null).map(([k,l])=>`${l} <b>${j[k]}</b>`).join(' · ')}<br><span class="muted">${jRates(j)}</span></div>`:''}
+    ${j.ai_review?`<details style="margin:6px 0"><summary class="small"><b>🤖 Đánh giá của AI</b></summary><div class="script" style="margin-top:6px">${esc(j.ai_review)}</div></details>`:''}
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm ghost" onclick="openJ('${j.id}')">✏️ Sửa / thêm số liệu</button>${j.views!=null?`<button class="btn sm" onclick="aiJ('${j.id}')">🤖 Nhờ AI đánh giá</button>`:''}${j.learned?`<button class="btn sm ghost" onclick="jToTip('${j.id}')">⭐ Đưa vào Cách làm video</button>`:''}<div class="grow"></div><button class="btn sm ghost" title="Xoá" onclick="delRow('video_journal','${j.id}','nhật ký ${fmt(j.logged_on)}')">🗑</button></div></div>`}).join('')
+  :`<div class="card">${empty('📓','Chưa có nhật ký. Làm xong video nào thì ghi lại bài học của video đó.')}</div>`}`; }
+window.openJ=(id,pid)=>{ const j=(S.data.journal||[]).find(x=>x.id===id)||{project_id:pid}, v=k=>j[k]??'';
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>📓 ${id?'Sửa':'Ghi'} nhật ký video</h3>
+   <div class="pair"><select class="in" id="j_p"><option value="">— Ghi chung —</option>${S.data.projects.map(p=>`<option value="${p.id}" ${j.project_id===p.id?'selected':''}>${p.code} · ${esc(p.display_name)}</option>`).join('')}</select><input type="date" class="in" id="j_d" value="${v('logged_on')||today()}"></div>
+   <label class="f">✅ Điều làm tốt</label><textarea class="in" id="j_w" rows="2">${esc(v('went_well'))}</textarea>
+   <label class="f">💡 Điều học được</label><textarea class="in" id="j_l" rows="3">${esc(v('learned'))}</textarea>
+   <label class="f">🔧 Lần sau sẽ làm khác</label><textarea class="in" id="j_i" rows="2">${esc(v('improve_next'))}</textarea>
+   <details style="margin-top:12px" ${j.views!=null?'open':''}><summary><b>📈 Số liệu sau khi đăng</b> <span class="small muted">(không bắt buộc)</span></summary>
+    <div class="pair" style="margin-top:8px"><select class="in" id="j_pf">${['',...Object.keys(PLAT)].map(k=>`<option ${j.platform===k?'selected':''}>${k}</option>`).join('')}</select><input class="in" type="number" min="0" id="j_da" placeholder="Sau mấy ngày đăng" value="${v('days_after')}"></div>
+    <div class="pair" style="flex-wrap:wrap">${MET.map(([k,l])=>`<div><label class="f">${l}</label><input class="in" type="number" min="0" step="any" id="j_${k}" value="${v(k)}"></div>`).join('')}</div>
+    <label class="f">🤖 Đánh giá của AI (dán kết quả từ ChatGPT)</label><textarea class="in" id="j_ai" rows="4">${esc(v('ai_review'))}</textarea></details>
+   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="saveJ('${id||''}')">Lưu</button></div></div>`; };
+window.saveJ=async id=>{ const t=k=>$('#j_'+k).value.trim()||null, num=k=>{const x=$('#j_'+k).value; return x===''?null:+x;};
+  const r={project_id:t('p'),logged_on:t('d')||today(),went_well:t('w'),learned:t('l'),improve_next:t('i'),platform:t('pf'),days_after:num('da'),ai_review:t('ai')};
+  MET.forEach(([k])=>r[k]=num(k));
+  if(!r.went_well&&!r.learned&&!r.improve_next&&r.views==null) return toast('Chị ghi ít nhất một ý',1);
+  if(MET.some(([k])=>r[k]!=null&&r[k]<0)) return toast('Số liệu không được âm',1);
+  await q(id?sb.from('video_journal').update(r).eq('id',id):sb.from('video_journal').insert(r)); closeLayer(); toast('Đã lưu nhật ký 📓'); refresh(); };
+window.jToTip=async id=>{ const j=S.data.journal.find(x=>x.id===id), p=S.data.projects.find(x=>x.id===j.project_id);
+  await q(sb.from('video_tips').insert({grp:5,title:j.learned.split('\n')[0].slice(0,140),detail:j.learned.includes('\n')||j.learned.length>140?j.learned:null,source:p?p.code+' (video của mình)':'Nhật ký video',sort:999}));
+  toast('Đã thêm vào Thư viện › Cách làm video ⭐'); refresh(); };
+const jText=j=>{ const p=S.data.projects.find(x=>x.id===j.project_id), sc=p&&S.data.scripts.filter(s=>s.project_id===p.id&&s.status==='Approved').sort((a,b)=>b.version-a.version)[0];
+  return `VIDEO: ${p?p.code+' – '+p.display_name:'(ghi chung)'}\nNền tảng: ${j.platform||'?'} · số liệu sau ${j.days_after??'?'} ngày đăng\n${MET.map(([k,l])=>`${l}: ${j[k]??'?'}`).join(' | ')}\nTỉ lệ: ${jRates(j)||'?'}\nTự nhận xét – làm tốt: ${j.went_well||'-'} | học được: ${j.learned||'-'} | lần sau: ${j.improve_next||'-'}`
+   +(p?.caption?`\nCaption: ${p.caption}`:'')+(sc?.content?`\nKịch bản:\n${sc.content}`:'')+(p?.brief?`\nBrief:\n${p.brief}`:''); };
+window.aiJ=id=>{ const J=S.data.journal, tips=S.data.tips.map(t=>`- [${TIPS_G[t.grp][1]}] ${t.title}`).join('\n');
+  const body=id?jText(J.find(x=>x.id===id)):J.filter(j=>j.views!=null).map(jText).join('\n\n---\n\n');
+  const prompt=`VIDEO REVIEW MODE – Người đọc tí hon (kênh review sách storytelling cho phụ huynh)
+Cậu là chuyên gia tăng trưởng video ngắn. ${id?'Đánh giá video dưới đây':'So sánh các video dưới đây, tìm điểm chung của video hiệu quả và kém hiệu quả'} dựa trên số liệu thật, không đoán bừa.
+1. Chấm nhanh: Hook (giữ chân 3 giây đầu), Nội dung, Kết & CTA, Độ dài — mỗi phần 1–10, kèm lý do dựa vào số liệu (xem TB, % xem hết, tỉ lệ lưu/chia sẻ/bình luận).
+2. Số liệu nói gì: điểm mạnh, điểm nghẽn chính (người xem rời ở đâu, vì sao ít lưu/chia sẻ).
+3. 3 cách cải thiện cụ thể cho video SAU (viết lại hook mẫu, đổi cấu trúc, CTA…), xếp theo tác động tới tiếp cận và tương tác.
+4. 1 bài học ngắn (1 câu) để ghi vào Nhật ký.
+Số liệu còn thiếu thì nói rõ cần thêm số nào. Trả lời tiếng Việt, ngắn gọn, gạch đầu dòng.
+
+NGUYÊN TẮC KÊNH ĐANG ÁP DỤNG:
+${tips||'(chưa có)'}
+
+DỮ LIỆU:
+${body}`;
+  promptModal('🤖 Nhờ AI đánh giá video',prompt,'Dán vào ChatGPT. Có kết quả thì bấm ✏️ Sửa trên nhật ký, dán vào ô “Đánh giá của AI”.'); };
 window.tickCheck=k=>{ const st=JSON.parse(localStorage.ndt_check||'{}'); st[k]=!st[k]; localStorage.ndt_check=JSON.stringify(st); render(); };
 function booksView(){
   const ALL=S.data.books, f=S.bpri||0, B=f?ALL.filter(b=>(b.priority||2)===f):ALL, cnt=id=>S.data.pb.filter(x=>x.book_id===id).length, pl=id=>S.data.pillars.find(p=>p.id===id);
