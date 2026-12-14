@@ -223,7 +223,7 @@ window.toast = (m,err) => { const t=document.createElement('div'); t.className='
 
 async function q(p){ const {data,error}=await p; if(error){toast('Lỗi: '+error.message,1); throw error;} return data; }
 async function load(){
-  const [projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal] = await Promise.all([
+  const [projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal,kit] = await Promise.all([
     q(sb.from('project_overview').select('*').order('code')),
     q(sb.from('tasks').select('*, content_projects(code,display_name)').order('due_date',{nullsFirst:false})),
     q(sb.from('content_pillars').select('*').order('sort')),
@@ -236,8 +236,9 @@ async function load(){
     q(sb.from('project_refs').select('*')),
     q(sb.from('ideas').select('*').order('created_at',{ascending:false})),
     q(sb.from('video_tips').select('*').order('grp').order('sort').order('created_at')),
-    q(sb.from('video_journal').select('*').order('logged_on',{ascending:false}).order('created_at',{ascending:false}))]);
-  S.data = {projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal};
+    q(sb.from('video_journal').select('*').order('logged_on',{ascending:false}).order('created_at',{ascending:false})),
+    q(sb.from('edit_kit').select('*').order('grp').order('sort').order('created_at'))]);
+  S.data = {projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal,kit};
 }
 async function refresh(){ await load(); render(); }
 
@@ -478,7 +479,7 @@ window.openP = async (id, tab) => {
   const ov = `
    ${['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="produceNow('${p.code}')">🎬 ${p.stage==='Scriptwriting'?'Mở lại Script Lab':'Sản xuất ngay'}</button>`:''}
    ${p.stage==='Script Review'?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="openP('${id}','sc')">📝 Duyệt kịch bản · mở Script Lab</button>`:''}
-   ${['To Film','Filming','Editing','Quality Check'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="chotDung('${p.code}')">✅ Chốt quay & dựng xong → Phát hành</button>`:''}
+   ${['To Film','Filming','Editing','Quality Check'].includes(p.stage)?`<button class="btn pri" style="width:100%;justify-content:center;margin:4px 0 12px" onclick="chotDung('${p.code}')">✅ Chốt quay & dựng xong → Phát hành</button><button class="btn ghost" style="width:100%;justify-content:center;margin:0 0 12px" onclick="openKitPage()">🧰 Mở Bộ dựng (font, hook, nguồn)</button>`:''}
    ${['Ready to Publish','Scheduled'].includes(p.stage)?`<div class="card" style="margin-bottom:14px;border:2px solid var(--mint-dk)"><h3 class="sec">🚀 Đã đăng lên kênh?</h3>
      <input class="in" id="o_purl" placeholder="Dán link video: tiktok / youtube / facebook / instagram">
      <button class="btn pri" style="width:100%;justify-content:center;margin-top:10px" onclick="pubNow('${p.code}','${id}')">Lưu link → Đã đăng</button>
@@ -656,8 +657,8 @@ window.createP = async () => { const n=$('#n_name').value.trim(); if(!n) return 
 
 /* ---------- library ---------- */
 function lib(){
-  const v=S.libView, tabs=`<div class="tabs">${[['books','Danh sách đọc'],['pillars','Trụ cột nội dung'],['check','Checklist trước quay'],['tips','Cách làm video hiệu quả']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.libView='${k}';render()">${l}</button>`).join('')}</div>`;
-  return header('Thư viện','Sách và hệ thống chủ đề — không lưu quote hay câu chuyện riêng',tabs)+(v==='books'?booksView():v==='check'?checkView():v==='tips'?tipsView():pillarsView());
+  const v=S.libView, tabs=`<div class="tabs">${[['books','Danh sách đọc'],['pillars','Trụ cột nội dung'],['check','Checklist trước quay'],['tips','Cách làm video hiệu quả'],['kit','🧰 Bộ dựng']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.libView='${k}';render()">${l}</button>`).join('')}</div>`;
+  return header('Thư viện','Sách và hệ thống chủ đề — không lưu quote hay câu chuyện riêng',tabs)+(v==='books'?booksView():v==='check'?checkView():v==='tips'?tipsView():v==='kit'?kitView():pillarsView());
 }
 // ponytail: checklist cố định trong code, tick lưu localStorage máy đang dùng; cần sửa danh sách trên web thì chuyển sang bảng DB
 const CHECK=[['Checklist trước quay (18 mục)',['Kịch bản','Mic ghi âm','Dung lượng điện thoại','Sạc đầy pin','Trang phục và tóc','Trang điểm nhẹ nhàng','Tư thế ngồi','Nước uống','Ánh sáng và góc quay',
@@ -681,6 +682,23 @@ window.openTip=gi=>{
 window.addTip=async gi=>{ const t=$('#t_t').value.trim(); if(!t) return toast('Chị nhập bài học',1);
   const u=$('#t_u').value.trim(); if(u&&!/^https?:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
   await q(sb.from('video_tips').insert({grp:gi,title:t,detail:$('#t_d').value.trim()||null,source:$('#t_s').value.trim()||null,url:u||null,sort:999})); closeLayer(); toast('Đã thêm bài học ✓'); refresh(); };
+/* ---------- bộ dựng (bảng edit_kit): đồ dùng ngay khi dựng ---------- */
+const KIT_G=[['🔤','Font chữ','Tên font','Dùng cho tiêu đề / phụ đề, mã màu…'],['🎣','Hook dùng ngay','Câu hook','Hợp với loại video nào'],['🖼','Nguồn ảnh / video','Tên trang','Miễn phí? Cần ghi nguồn?'],['🎵','Nhạc & âm thanh','Tên bài / hiệu ứng','Dùng khi nào'],['🎬','Template & preset CapCut','Tên template','Thông số xuất, cách dùng']];
+function kitView(){ const K=S.data.kit||[];
+  return `<p class="small muted" style="margin:0 0 12px">Mở khi dựng video: bấm 📋 để copy, bấm link để mở nguồn. "+ Thêm" để bổ sung, 🗑 để xoá.</p>
+  <div class="g2e">${KIT_G.map(([ic,g],gi)=>{ const L=K.filter(x=>x.grp===gi); return `<div class="card"><div class="row"><h3 class="sec grow">${ic} ${esc(g)}</h3><button class="btn sm ghost" onclick="openKit(${gi})">+ Thêm</button></div><div class="list">${L.length?L.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start"><div class="grow"><b>${esc(x.title)}</b>${x.detail?`<div class="small">${esc(x.detail)}</div>`:''}${x.url?`<div class="small"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//,'').slice(0,50))}</a></div>`:''}</div><button class="btn sm ghost" title="Copy" onclick="copyTxt(this.dataset.n)" data-n="${esc(x.title)}">📋</button><button class="btn sm ghost" title="Xoá" onclick="delRow('edit_kit','${x.id}',this.dataset.n)" data-n="${esc(x.title)}">🗑</button></div>`).join(''):'<div class="small muted">Chưa có mục nào.</div>'}</div></div>`; }).join('')}</div>`; }
+window.copyTxt=async t=>{ try{await navigator.clipboard.writeText(t);}catch(e){} toast('Đã copy ✓'); };
+window.openKit=gi=>{ const [ic,g,ph,dh]=KIT_G[gi];
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>${ic} Thêm – ${esc(g)}</h3>
+   <label class="f">${ph}</label><input class="in" id="k_t">
+   <label class="f">Ghi chú</label><textarea class="in" id="k_d" rows="3" placeholder="${dh}"></textarea>
+   <label class="f">Link</label><input class="in" id="k_u" placeholder="https://…">
+   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="addKit(${gi})">Thêm</button></div></div>`;
+  setTimeout(()=>$('#k_t').focus(),50); };
+window.addKit=async gi=>{ const t=$('#k_t').value.trim(); if(!t) return toast('Chị nhập nội dung',1);
+  const u=$('#k_u').value.trim(); if(u&&!/^https?:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
+  await q(sb.from('edit_kit').insert({grp:gi,title:t,detail:$('#k_d').value.trim()||null,url:u||null,sort:999})); closeLayer(); toast('Đã thêm ✓'); refresh(); };
+window.openKitPage=()=>{ closeLayer(); S.libView='kit'; go('lib'); };
 /* ---------- nhật ký video (bảng video_journal) ---------- */
 // Giai đoạn 1: bài học sau mỗi video. Giai đoạn 2 (khi đã đăng): nhập số liệu tay + nhờ AI (ChatGPT) đánh giá.
 // ponytail: số liệu nhập tay, AI qua copy-prompt; tự kéo số liệu khi có TikTok/YouTube API
