@@ -686,18 +686,19 @@ window.addTip=async gi=>{ const t=$('#t_t').value.trim(); if(!t) return toast('C
 const KIT_G=[['🔤','Font chữ','Tên font','Dùng cho tiêu đề / phụ đề, mã màu…'],['🎣','Hook dùng ngay','Câu hook','Hợp với loại video nào'],['🖼','Nguồn ảnh / video','Tên trang','Miễn phí? Cần ghi nguồn?'],['🎵','Nhạc & âm thanh','Tên bài / hiệu ứng','Dùng khi nào'],['🎬','Template & preset CapCut','Tên template','Thông số xuất, cách dùng']];
 function kitView(){ const K=S.data.kit||[];
   return `<p class="small muted" style="margin:0 0 12px">Mở khi dựng video: bấm 📋 để copy, bấm link để mở nguồn. "+ Thêm" để bổ sung, 🗑 để xoá.</p>
-  <div class="g2e">${KIT_G.map(([ic,g],gi)=>{ const L=K.filter(x=>x.grp===gi); return `<div class="card"><div class="row"><h3 class="sec grow">${ic} ${esc(g)}</h3><button class="btn sm ghost" onclick="openKit(${gi})">+ Thêm</button></div><div class="list">${L.length?L.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start"><div class="grow"><b>${esc(x.title)}</b>${x.detail?`<div class="small">${esc(x.detail)}</div>`:''}${x.url?`<div class="small"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//,'').slice(0,50))}</a></div>`:''}</div><button class="btn sm ghost" title="Copy" onclick="copyTxt(this.dataset.n)" data-n="${esc(x.title)}">📋</button><button class="btn sm ghost" title="Xoá" onclick="delRow('edit_kit','${x.id}',this.dataset.n)" data-n="${esc(x.title)}">🗑</button></div>`).join(''):'<div class="small muted">Chưa có mục nào.</div>'}</div></div>`; }).join('')}</div>`; }
+  <div class="g2e">${KIT_G.map(([ic,g],gi)=>{ const L=K.filter(x=>x.grp===gi); return `<div class="card"><div class="row"><h3 class="sec grow">${ic} ${esc(g)}</h3><button class="btn sm ghost" onclick="openKit(${gi})">+ Thêm</button></div><div class="list">${L.length?L.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start"><div class="grow"><b>${esc(x.title)}</b>${x.detail?`<div class="small">${esc(x.detail)}</div>`:''}${x.url?`<div class="small"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//,'').slice(0,50))}</a></div>`:''}</div><button class="btn sm ghost" title="Copy" onclick="copyTxt(this.dataset.n)" data-n="${esc(x.title)}">📋</button><button class="btn sm ghost" title="Sửa" onclick="openKit(${gi},'${x.id}')">✏️</button><button class="btn sm ghost" title="Xoá" onclick="delRow('edit_kit','${x.id}',this.dataset.n)" data-n="${esc(x.title)}">🗑</button></div>`).join(''):'<div class="small muted">Chưa có mục nào.</div>'}</div></div>`; }).join('')}</div>`; }
 window.copyTxt=async t=>{ try{await navigator.clipboard.writeText(t);}catch(e){} toast('Đã copy ✓'); };
-window.openKit=gi=>{ const [ic,g,ph,dh]=KIT_G[gi];
-  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>${ic} Thêm – ${esc(g)}</h3>
-   <label class="f">${ph}</label><input class="in" id="k_t">
-   <label class="f">Ghi chú</label><textarea class="in" id="k_d" rows="3" placeholder="${dh}"></textarea>
-   <label class="f">Link</label><input class="in" id="k_u" placeholder="https://…">
-   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="addKit(${gi})">Thêm</button></div></div>`;
+window.openKit=(gi,id)=>{ const [ic,g,ph,dh]=KIT_G[gi], x=(S.data.kit||[]).find(k=>k.id===id)||{};
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>${ic} ${id?'Sửa':'Thêm'} – ${esc(g)}</h3>
+   <label class="f">${ph}</label><input class="in" id="k_t" value="${esc(x.title||'')}">
+   <label class="f">Ghi chú</label><textarea class="in" id="k_d" rows="3" placeholder="${dh}">${esc(x.detail||'')}</textarea>
+   <label class="f">Link</label><input class="in" id="k_u" placeholder="https://…" value="${esc(x.url||'')}">
+   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="addKit(${gi},'${id||''}')">${id?'Lưu':'Thêm'}</button></div></div>`;
   setTimeout(()=>$('#k_t').focus(),50); };
-window.addKit=async gi=>{ const t=$('#k_t').value.trim(); if(!t) return toast('Chị nhập nội dung',1);
+window.addKit=async (gi,id)=>{ const t=$('#k_t').value.trim(); if(!t) return toast('Chị nhập nội dung',1);
   const u=$('#k_u').value.trim(); if(u&&!/^https?:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
-  await q(sb.from('edit_kit').insert({grp:gi,title:t,detail:$('#k_d').value.trim()||null,url:u||null,sort:999})); closeLayer(); toast('Đã thêm ✓'); refresh(); };
+  const r={title:t,detail:$('#k_d').value.trim()||null,url:u||null};
+  await q(id?sb.from('edit_kit').update(r).eq('id',id):sb.from('edit_kit').insert({...r,grp:gi,sort:999})); closeLayer(); toast(id?'Đã lưu ✓':'Đã thêm ✓'); refresh(); };
 window.openKitPage=()=>{ closeLayer(); S.libView='kit'; go('lib'); };
 /* ---------- nhật ký video (bảng video_journal) ---------- */
 // Giai đoạn 1: bài học sau mỗi video. Giai đoạn 2 (khi đã đăng): nhập số liệu tay + nhờ AI (ChatGPT) đánh giá.
