@@ -95,7 +95,7 @@ tr.click{cursor:pointer;transition:.12s}tr.click:hover td{background:var(--prima
 @keyframes fade{from{opacity:0}}
 .drawer{position:fixed;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:21;overflow:auto;padding:26px;box-shadow:-10px 0 40px rgba(0,0,0,.12);animation:slide .25s ease}
 @keyframes slide{from{transform:translateX(40px);opacity:0}}
-.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,94%);background:#fff;border-radius:var(--r-lg);padding:24px;z-index:22;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .2s}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,94%);background:#fff;border-radius:var(--r-lg);padding:24px;z-index:22;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .2s;max-height:85vh;max-height:80dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .modal h3{margin:0 0 14px}
 label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 5px}
 .in{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;outline:0;transition:.15s}
