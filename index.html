@@ -823,8 +823,10 @@ window.openFlow=id=>{ const b=S.data.books.find(x=>x.id===id), I=(S.data.ideas||
   const st=(n,t)=>`<div class="row" style="gap:8px;margin:0 0 8px"><span class="chip" style="background:${done[n-1]?'var(--mint-50,#E6F7F0)':'var(--bg)'}">${done[n-1]?'✓':n}</span><b>${t}</b></div>`;
   $('#layer').innerHTML=`<div class="sheet"><div class="sheet-h"><div class="grow"><b>📖 ${esc(b.title)}</b><div class="small muted">${esc(b.author||'')} · Quy trình 4 bước</div></div><button class="btn sm ghost" onclick="closeLayer()">✕ Đóng</button></div><div class="sheet-b">
    <section class="step">${st(1,'Tìm insight người nghe')}
-   ${INS.map(([k,l,ph])=>`<label class="f">${l}</label><textarea class="in" id="fi_${k}" rows="${k==='notes'||k==='src'?2:3}" placeholder="${ph}">${esc(b['insight_'+k]||'')}</textarea>`).join('')}
-   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="aiInsight('${id}')">🤖 Nhờ AI gợi ý insight</button><div class="grow"></div><button class="btn sm pri" onclick="saveInsight('${id}')">💾 Lưu insight</button></div>
+   ${b.insight_pain&&!S.insEdit?.[id]?`${INS.map(([k,l])=>`<div class="f">${l}</div><div style="white-space:pre-wrap;word-break:break-word;line-height:1.55;padding:2px 0 10px">${esc(b['insight_'+k]||'—')}</div>`).join('')}
+   <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" onclick="aiInsight('${id}')">🤖 Nhờ AI gợi ý insight</button><div class="grow"></div><button class="btn sm pri" onclick="(S.insEdit=S.insEdit||{})['${id}']=1;openFlow('${id}')">✏️ Sửa insight</button></div>`
+   :`${INS.map(([k,l,ph])=>`<label class="f">${l}</label><textarea class="in" id="fi_${k}" rows="3" style="overflow:hidden;resize:none" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" placeholder="${ph}">${esc(b['insight_'+k]||'')}</textarea>`).join('')}
+   <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="aiInsight('${id}')">🤖 Nhờ AI gợi ý insight</button><div class="grow"></div>${b.insight_pain?`<button class="btn sm ghost" onclick="delete S.insEdit['${id}'];openFlow('${id}')">Huỷ</button>`:''}<button class="btn sm pri" onclick="saveInsight('${id}')">💾 Lưu insight</button></div>`}
    </section><section class="step">${st(2,'Xác định ý tưởng + thông điệp')}
    ${b.insight_pain?`${I.map(i=>`<div class="row" style="gap:6px;padding:6px 0;border-top:1px solid var(--line)"><span class="code">${i.code}</span><span class="grow small">${esc(i.keyword)}</span>${ideaChip(i.status)}</div>`).join('')}
      <label class="f">Từ khoá / ý tưởng</label><input class="in" id="fi_kw" placeholder="VD: Con không chịu chia sẻ đồ chơi">
@@ -835,13 +837,13 @@ window.openFlow=id=>{ const b=S.data.books.find(x=>x.id===id), I=(S.data.ideas||
    <p class="small muted">${I.length?`Sang tab Ý tưởng: bấm 💬 Thảo luận (ChatGPT phản biện, đã kèm insight) rồi ✅ Chốt ý tưởng.`:'Chưa có ý tưởng.'}</p>${I.some(i=>!['Selected','Archived'].includes(i.status))?`<button class="btn sm" onclick="closeLayer();S.ideaF='open';go('queue')">💡 Mở tab Ý tưởng</button>`:''}
    </section><section class="step">${st(4,'Viết kịch bản')}
    ${P.length?P.map(p=>`<div class="row" style="gap:6px;padding:4px 0"><span class="code">${p.code}</span><span class="grow small">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join(''):'<p class="small muted">Chốt ý tưởng xong video sẽ hiện ở đây.</p>'}
-   </section></div></div>`; document.body.style.overflow='hidden'; };
+   </section></div></div>`; document.body.style.overflow='hidden'; document.querySelectorAll('#layer textarea[id^=fi_]').forEach(t=>t.dispatchEvent(new Event('input'))); };
 window.saveInsight=async(id,quiet)=>{ const v={insight_on:today()}; INS.forEach(([k])=>v['insight_'+k]=$('#fi_'+k).value.trim()||null);
   if(!v.insight_pain) return toast('Chị điền ít nhất phần nỗi đau',1);
-  await q(sb.from('books').update(v).eq('id',id)); Object.assign(S.data.books.find(x=>x.id===id),v); if(!quiet){toast('Đã lưu insight ✓'); openFlow(id);} };
+  await q(sb.from('books').update(v).eq('id',id)); Object.assign(S.data.books.find(x=>x.id===id),v); if(S.insEdit) delete S.insEdit[id]; if(!quiet){toast('Đã lưu insight ✓'); openFlow(id);} };
 window.flowIdea=async id=>{ const k=$('#fi_kw').value.trim(); if(!k) return toast('Chị nhập ý tưởng',1);
   await q(sb.from('ideas').insert({keyword:k,direction:$('#fi_msg').value.trim()||null,book_id:id,noted_on:today()})); toast('Đã tạo ý tưởng 💡'); await load(); render(); openFlow(id); };
-window.aiInsight=id=>{ const b=S.data.books.find(x=>x.id===id), cur=INS.map(([k,l])=>`${l}: ${$('#fi_'+k).value.trim()||'(chưa ghi)'}`).join('\n');
+window.aiInsight=id=>{ const b=S.data.books.find(x=>x.id===id), cur=INS.map(([k,l])=>`${l}: ${($('#fi_'+k)?.value??b['insight_'+k]??'').trim()||'(chưa ghi)'}`).join('\n');
   promptModal('🤖 Idea Lab · Insight người nghe',`INSIGHT MODE – Người đọc tí hon
 Kênh review sách storytelling cho phụ huynh. Trước khi lên ý tưởng video, tớ (Oanh) cần hiểu NGƯỜI MUỐN NGHE cuốn sách này.
 Sách: ${bookName(id)}
