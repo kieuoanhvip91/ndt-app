@@ -236,10 +236,10 @@ async function load(){
     q(sb.from('publications').select('*').order('published_at',{ascending:false})),
     q(sb.from('project_refs').select('*')),
     q(sb.from('ideas').select('*').order('created_at',{ascending:false})),
-    q(sb.from('video_tips').select('*').order('grp').order('sort').order('created_at')),
+    q(sb.from('video_reviews').select('*').order('assigned_on',{ascending:false}).order('created_at',{ascending:false})),
     q(sb.from('video_journal').select('*').order('logged_on',{ascending:false}).order('created_at',{ascending:false})),
     q(sb.from('edit_kit').select('*').order('grp').order('sort').order('created_at'))]);
-  S.data = {projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal,kit};
+  S.data = {projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,reviews:tips,journal,kit};
 }
 async function refresh(){ await load(); render(); }
 
@@ -658,7 +658,7 @@ window.createP = async () => { const n=$('#n_name').value.trim(); if(!n) return 
 
 /* ---------- library ---------- */
 function lib(){
-  const v=S.libView, tabs=`<div class="tabs">${[['books','Danh sách đọc'],['pillars','Trụ cột nội dung'],['check','Checklist trước quay'],['tips','Cách làm video hiệu quả'],['kit','🧰 Bộ dựng']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.libView='${k}';render()">${l}</button>`).join('')}</div>`;
+  const v=S.libView, tabs=`<div class="tabs">${[['books','Danh sách đọc'],['pillars','Trụ cột nội dung'],['check','Checklist trước quay'],['tips','🔍 Review video'],['kit','🧰 Bộ dựng']].map(([k,l])=>`<button class="${v===k?'on':''}" onclick="S.libView='${k}';render()">${l}</button>`).join('')}</div>`;
   return header('Thư viện','Sách và hệ thống chủ đề — không lưu quote hay câu chuyện riêng',tabs)+(v==='books'?booksView():v==='check'?checkView():v==='tips'?tipsView():v==='kit'?kitView():pillarsView());
 }
 // ponytail: checklist cố định trong code, tick lưu localStorage máy đang dùng; cần sửa danh sách trên web thì chuyển sang bảng DB
@@ -667,22 +667,47 @@ const CHECK=[['Checklist trước quay (18 mục)',['Kịch bản','Mic ghi âm'
 function checkView(){ const st=JSON.parse(localStorage.ndt_check||'{}'), all=CHECK.flatMap(g=>g[1]), n=all.filter(x=>st[x]).length;
   return `<div class="row" style="margin-bottom:12px"><b class="grow">🎥 Đã chuẩn bị ${n}/${all.length}</b><button class="btn sm ghost" onclick="localStorage.ndt_check='{}';render()">Làm mới cho buổi quay mới</button></div>
   <div class="g2e">${CHECK.map(([g,L])=>`<div class="card"><h3 class="sec">${g}</h3><div class="list">${L.map(x=>`<div style="cursor:pointer" onclick="tickCheck(this.dataset.k)" data-k="${esc(x)}"><span class="chk ${st[x]?'on':''}">${st[x]?'✓':''}</span><span class="grow" style="${st[x]?'text-decoration:line-through;color:var(--muted)':''}">${esc(x)}</span></div>`).join('')}</div></div>`).join('')}</div>`; }
-// Bài học lưu bảng video_tips (grp = chỉ số trong TIPS_G); chị tự thêm/xoá trên web
-const TIPS_G=[['🪝','Hook (0–5 giây đầu)'],['✂️','Edit (hình, chữ, nhịp)'],['📚','Content (thân bài)'],['🎯','Kết & kêu gọi hành động'],['⏱️','Độ dài & định dạng'],['📊','Video hiệu quả trên kênh mình']];
-function tipsView(){ const T=S.data.tips||[];
-  return `<p class="small muted" style="margin:0 0 12px">Rút ra từ các kênh đã nghiên cứu và video của mình. Bấm "+ Thêm" để ghi bài học mới, 🗑 để xoá.</p>
-  <div class="g2e">${TIPS_G.map(([ic,g],gi)=>{ const L=T.filter(x=>x.grp===gi); return `<div class="card"><div class="row"><h3 class="sec grow">${ic} ${esc(g)}</h3><button class="btn sm ghost" onclick="openTip(${gi})">+ Thêm</button></div><div class="list">${L.length?L.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start"><div class="grow"><b>${esc(x.title)}</b>${x.detail?`<div class="small">${esc(x.detail)}</div>`:''}${x.source||x.url?`<div class="small muted">Nguồn: ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.source||'link')}</a>`:esc(x.source)}</div>`:''}</div><button class="btn sm ghost" title="Xoá" onclick="delRow('video_tips','${x.id}',this.dataset.n)" data-n="${esc(x.title)}">🗑</button></div>`).join(''):'<div class="small muted">Chưa có bài học.</div>'}</div></div>`; }).join('')}</div>`; }
-window.openTip=gi=>{
-  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>${TIPS_G[gi][0]} Thêm bài học – ${esc(TIPS_G[gi][1])}</h3>
-   <label class="f">Bài học</label><input class="in" id="t_t" placeholder="VD: Mở bằng một câu hỏi lật lại vấn đề">
-   <label class="f">Chi tiết / ví dụ</label><textarea class="in" id="t_d" rows="3"></textarea>
-   <label class="f">Nguồn (tên kênh/video)</label><input class="in" id="t_s">
-   <label class="f">Link</label><input class="in" id="t_u" placeholder="https://…">
-   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="addTip(${gi})">Thêm</button></div></div>`;
-  setTimeout(()=>$('#t_t').focus(),50); };
-window.addTip=async gi=>{ const t=$('#t_t').value.trim(); if(!t) return toast('Chị nhập bài học',1);
-  const u=$('#t_u').value.trim(); if(u&&!/^https?:\/\//i.test(u)) return toast('Link phải bắt đầu bằng https://',1);
-  await q(sb.from('video_tips').insert({grp:gi,title:t,detail:$('#t_d').value.trim()||null,source:$('#t_s').value.trim()||null,url:u||null,sort:999})); closeLayer(); toast('Đã thêm bài học ✓'); refresh(); };
+/* ---------- review video creator (bảng video_reviews): mỗi ngày cron giao 1 video từ Notion, chị tự phân tích rồi nhờ AI ---------- */
+const RVF=[['hook','🪝 Hook (0–5 giây đầu)','Câu mở là gì? Vì sao giữ được mình?'],['edit','✂️ Edit (hình, chữ, nhịp)','Phụ đề, ảnh chèn, nhịp cắt…'],['content','📚 Content (thân bài)','Cấu trúc, số ý, ví dụ…'],['cta','🎯 Kết & kêu gọi hành động','Kết thế nào, CTA gì?'],['format','⏱️ Độ dài & định dạng','Bao nhiêu giây, quay kiểu gì?'],['takeaway','⭐ Bài học áp dụng cho kênh mình','1–2 câu mình sẽ làm theo']];
+function tipsView(){ const R=S.data.reviews||[], f=S.rvf||'todo', L=R.filter(r=>f==='todo'?!r.reviewed_on:!!r.reviewed_on);
+  return `<div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:6px"><span class="small muted grow">Mỗi sáng em gửi 1 video lấy từ Notion “Nghiên cứu kênh creator”. Chị xem, tự phân tích, rồi bấm 🤖 để AI bổ sung.</span><button class="btn pri" onclick="openRv()">＋ Thêm link</button></div>
+  <div class="row" style="gap:6px;margin-bottom:12px"><button class="btn sm ${f==='todo'?'pri':'ghost'}" onclick="S.rvf='todo';render()">Chờ review (${R.filter(r=>!r.reviewed_on).length})</button><button class="btn sm ${f==='done'?'pri':'ghost'}" onclick="S.rvf='done';render()">Đã review (${R.filter(r=>r.reviewed_on).length})</button></div>
+  ${L.length?L.map(r=>`<div class="card" style="margin-bottom:10px"><div class="row"><b class="grow">${esc(r.creator||'Video')}</b>${r.views?`<span class="small muted">${(+r.views).toLocaleString('vi')} view</span>`:''}<span class="small muted">${fmt(r.reviewed_on||r.assigned_on)}</span></div>
+    <div class="small" style="margin:4px 0"><a href="${esc(r.url)}" target="_blank" rel="noopener">▶️ Mở video</a>${r.notion_url?` · <a href="${esc(r.notion_url)}" target="_blank" rel="noopener">Notion</a>`:''}</div>
+    ${RVF.filter(([k])=>r[k]).map(([k,l])=>`<p class="small" style="white-space:pre-wrap;margin:6px 0"><b>${l}:</b> ${esc(r[k])}</p>`).join('')}
+    ${r.ai_review?`<details style="margin:6px 0"><summary class="small"><b>🤖 AI phân tích</b></summary><div class="script" style="margin-top:6px">${esc(r.ai_review)}</div></details>`:''}
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm ${r.reviewed_on?'ghost':'pri'}" onclick="openRv('${r.id}')">✏️ ${r.reviewed_on?'Sửa':'Review'}</button>${r.reviewed_on?`<button class="btn sm" onclick="aiRv('${r.id}')">🤖 Nhờ AI phân tích</button>`:''}<div class="grow"></div><button class="btn sm ghost" title="Xoá" onclick="delRow('video_reviews','${r.id}',this.dataset.n)" data-n="${esc(r.creator||r.url)}">🗑</button></div></div>`).join('')
+  :`<div class="card">${empty('🔍',f==='todo'?'Chưa có video chờ review. Sáng mai em gửi video mới, hoặc chị bấm “＋ Thêm link”.':'Chưa review video nào.')}</div>`}`; }
+window.openRv=id=>{ const r=(S.data.reviews||[]).find(x=>x.id===id)||{}, v=k=>r[k]??'';
+  $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>🔍 Review video</h3>
+   <label class="f">Link video</label><input class="in" id="r_url" placeholder="https://www.tiktok.com/…" value="${esc(v('url'))}">
+   <div class="pair"><input class="in" id="r_creator" placeholder="Kênh / creator" value="${esc(v('creator'))}"><input class="in" type="number" min="0" id="r_views" placeholder="Lượt xem" value="${v('views')}"></div>
+   ${r.url?`<div class="small" style="margin-top:6px"><a href="${esc(r.url)}" target="_blank" rel="noopener">▶️ Mở video</a></div>`:''}
+   ${RVF.map(([k,l,ph])=>`<label class="f">${l}</label><textarea class="in" id="r_${k}" rows="2" placeholder="${ph}">${esc(v(k))}</textarea>`).join('')}
+   <details style="margin-top:12px" ${r.ai_review?'open':''}><summary><b>🤖 AI phân tích</b> <span class="small muted">(dán kết quả từ ChatGPT)</span></summary><textarea class="in" id="r_ai_review" rows="5" style="margin-top:8px">${esc(v('ai_review'))}</textarea></details>
+   <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="saveRv('${id||''}')">Lưu</button></div></div>`; };
+window.saveRv=async id=>{ const t=k=>$('#r_'+k).value.trim()||null, r={url:t('url'),creator:t('creator'),views:t('views')?+t('views'):null,ai_review:t('ai_review')};
+  if(!r.url||!/^https?:\/\//i.test(r.url)) return toast('Link phải bắt đầu bằng https://',1);
+  RVF.forEach(([k])=>r[k]=t(k)); const any=RVF.some(([k])=>r[k]);
+  r.reviewed_on=any?((S.data.reviews||[]).find(x=>x.id===id)?.reviewed_on||today()):null;
+  const {error}=await (id?sb.from('video_reviews').update(r).eq('id',id):sb.from('video_reviews').insert(r));
+  if(error) return toast(/duplicate/i.test(error.message)?'Video này đã có trong danh sách':error.message,1);
+  closeLayer(); toast(any?'Đã lưu review ✓ — bấm 🤖 để AI phân tích':'Đã lưu link ✓'); if(any) S.rvf='done'; refresh(); };
+window.aiRv=id=>{ const r=S.data.reviews.find(x=>x.id===id);
+  const prompt=`VIDEO REVIEW MODE – học từ video creator khác cho kênh "Người đọc tí hon" (review sách storytelling cho phụ huynh)
+Cậu là chuyên gia video ngắn. Mình đã tự xem và phân tích video dưới đây. Hãy:
+1. Mở/xem video theo link (nếu không xem được thì dựa vào phân tích của mình và nói rõ).
+2. Nhận xét phân tích của mình: chỗ nào đúng, chỗ nào còn thiếu hoặc chưa sâu — theo 5 phần Hook, Edit, Content, Kết & CTA, Độ dài & định dạng.
+3. Chỉ ra 1–2 điểm khiến video này hiệu quả mà mình chưa thấy.
+4. 3 cách áp dụng cụ thể cho video review sách thiếu nhi của mình (kèm 1 câu hook mẫu).
+Trả lời tiếng Việt, ngắn gọn, gạch đầu dòng.
+
+VIDEO: ${r.url}
+Kênh: ${r.creator||'?'} · Lượt xem: ${r.views??'?'}${r.hook_text?`\nCâu mở (phụ đề tự động): ${r.hook_text}`:''}
+
+PHÂN TÍCH CỦA MÌNH:
+${RVF.map(([k,l])=>`${l}: ${r[k]||'(chưa ghi)'}`).join('\n')}`;
+  promptModal('🤖 Nhờ AI phân tích video',prompt,'Dán vào ChatGPT. Có kết quả thì bấm ✏️ Sửa, dán vào ô “AI phân tích”.'); };
 /* ---------- bộ dựng (bảng edit_kit): đồ dùng ngay khi dựng ---------- */
 const KIT_G=[['🔤','Font chữ','Tên font','Dùng cho tiêu đề / phụ đề, mã màu…'],['🎣','Hook dùng ngay','Câu hook','Hợp với loại video nào'],['🖼','Nguồn ảnh / video','Tên trang','Miễn phí? Cần ghi nguồn?'],['🎵','Nhạc & âm thanh','Tên bài / hiệu ứng','Dùng khi nào'],['🎬','Template & preset CapCut','Tên template','Thông số xuất, cách dùng'],['🎨','Mã màu','Tên màu','Dùng cho chữ / nền / viền…'],['🪄','Prompt tạo ảnh AI','Tên prompt','Dán toàn văn prompt (📋 copy cả đoạn)']];
 function kitView(){ const K=S.data.kit||[];
@@ -747,7 +772,7 @@ function journal(){ const ALL=S.data.journal||[], P=S.data.projects, pc=id=>P.fi
     ${j.improve_next?`<p class="small" style="white-space:pre-wrap;margin:6px 0">🔧 <b>Lần sau:</b> ${esc(j.improve_next)}</p>`:''}
     ${j.views!=null?`<div class="small" style="margin:8px 0;padding:8px;border-radius:10px;background:var(--bg)">📈 ${j.platform?esc(j.platform)+' · ':''}${j.days_after!=null?'sau '+j.days_after+' ngày · ':''}${MET.filter(([k])=>j[k]!=null).map(([k,l])=>`${l} <b>${j[k]}</b>`).join(' · ')}<br><span class="muted">${jRates(j)}</span></div>`:''}
     ${j.ai_review?`<details style="margin:6px 0"><summary class="small"><b>🤖 Đánh giá của AI</b></summary><div class="script" style="margin-top:6px">${esc(j.ai_review)}</div></details>`:''}
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm ghost" onclick="openJ('${j.id}')">✏️ Sửa</button>${j.views!=null?`<button class="btn sm" onclick="aiJ('${j.id}')">🤖 Nhờ AI đánh giá</button>`:''}${j.learned?`<button class="btn sm ghost" onclick="jToTip('${j.id}')">⭐ Đưa vào Cách làm video</button>`:''}<div class="grow"></div><button class="btn sm ghost" title="Xoá" onclick="delRow('video_journal','${j.id}','nhật ký ${fmt(j.logged_on)}')">🗑</button></div></div>`}).join('')
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm ghost" onclick="openJ('${j.id}')">✏️ Sửa</button>${j.views!=null?`<button class="btn sm" onclick="aiJ('${j.id}')">🤖 Nhờ AI đánh giá</button>`:''}<div class="grow"></div><button class="btn sm ghost" title="Xoá" onclick="delRow('video_journal','${j.id}','nhật ký ${fmt(j.logged_on)}')">🗑</button></div></div>`}).join('')
   :`<div class="card">${empty('📓',f?'Chưa có ghi chép ở giai đoạn này.':'Chưa có nhật ký. Đang làm tới bước nào thì ghi lại bối cảnh và bài học ở bước đó.')}</div>`}`; }
 window.openJ=(id,pid)=>{ const j=(S.data.journal||[]).find(x=>x.id===id)||{project_id:pid,stage:S.jst||(pid?'Sau đăng':'Chung')}, v=k=>j[k]??'';
   $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>📓 ${id?'Sửa':'Ghi'} nhật ký</h3>
@@ -766,13 +791,10 @@ window.saveJ=async id=>{ const t=k=>$('#j_'+k).value.trim()||null, num=k=>{const
   if(!r.context&&!r.learned&&r.views==null) return toast('Chị ghi Bối cảnh hoặc Bài học',1);
   if(MET.some(([k])=>r[k]!=null&&r[k]<0)) return toast('Số liệu không được âm',1);
   await q(id?sb.from('video_journal').update(r).eq('id',id):sb.from('video_journal').insert(r)); closeLayer(); toast('Đã lưu nhật ký 📓'); refresh(); };
-window.jToTip=async id=>{ const j=S.data.journal.find(x=>x.id===id), p=S.data.projects.find(x=>x.id===j.project_id);
-  await q(sb.from('video_tips').insert({grp:5,title:j.learned.split('\n')[0].slice(0,140),detail:j.learned.includes('\n')||j.learned.length>140?j.learned:null,source:p?p.code+' (video của mình)':'Nhật ký video',sort:999}));
-  toast('Đã thêm vào Thư viện › Cách làm video ⭐'); refresh(); };
 const jText=j=>{ const p=S.data.projects.find(x=>x.id===j.project_id), sc=p&&S.data.scripts.filter(s=>s.project_id===p.id&&s.status==='Approved').sort((a,b)=>b.version-a.version)[0];
   return `VIDEO: ${p?p.code+' – '+p.display_name:'(ghi chung)'}\nNền tảng: ${j.platform||'?'} · số liệu sau ${j.days_after??'?'} ngày đăng\n${MET.map(([k,l])=>`${l}: ${j[k]??'?'}`).join(' | ')}\nTỉ lệ: ${jRates(j)||'?'}\nGiai đoạn: ${j.stage||'Chung'} | Bối cảnh: ${j.context||'-'} | Bài học rút ra: ${j.learned||'-'}`
    +(p?.caption?`\nCaption: ${p.caption}`:'')+(sc?.content?`\nKịch bản:\n${sc.content}`:'')+(p?.brief?`\nBrief:\n${p.brief}`:''); };
-window.aiJ=id=>{ const J=S.data.journal, tips=S.data.tips.map(t=>`- [${TIPS_G[t.grp][1]}] ${t.title}`).join('\n');
+window.aiJ=id=>{ const J=S.data.journal, tips=(S.data.reviews||[]).filter(r=>r.takeaway).map(r=>`- ${r.takeaway} (${r.creator||'video'})`).join('\n');
   const body=id?jText(J.find(x=>x.id===id)):J.filter(j=>j.views!=null).map(jText).join('\n\n---\n\n');
   const prompt=`VIDEO REVIEW MODE – Người đọc tí hon (kênh review sách storytelling cho phụ huynh)
 Cậu là chuyên gia tăng trưởng video ngắn. ${id?'Đánh giá video dưới đây':'So sánh các video dưới đây, tìm điểm chung của video hiệu quả và kém hiệu quả'} dựa trên số liệu thật, không đoán bừa.
@@ -782,7 +804,7 @@ Cậu là chuyên gia tăng trưởng video ngắn. ${id?'Đánh giá video dư�
 4. 1 bài học ngắn (1 câu) để ghi vào Nhật ký.
 Số liệu còn thiếu thì nói rõ cần thêm số nào. Trả lời tiếng Việt, ngắn gọn, gạch đầu dòng.
 
-NGUYÊN TẮC KÊNH ĐANG ÁP DỤNG:
+BÀI HỌC MÌNH RÚT RA TỪ VIDEO CREATOR KHÁC:
 ${tips||'(chưa có)'}
 
 DỮ LIỆU:
