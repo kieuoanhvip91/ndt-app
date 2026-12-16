@@ -762,8 +762,8 @@ const MET=[['views','Lượt xem'],['likes','Tim'],['comments','Bình luận'],[
 const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
 const jRates=j=>j.views?`Tương tác ${pct((j.likes||0)+(j.comments||0)+(j.shares||0)+(j.saves||0),j.views)} · Lưu ${pct(j.saves||0,j.views)} · Chia sẻ ${pct(j.shares||0,j.views)}`:'';
 // Gộp: mọi giai đoạn (ý tưởng → kịch bản → quay → dựng → sau đăng) ghi chung 1 bảng, 2 khung Bối cảnh + Bài học rút ra
-const JST=[['Ý tưởng','💡'],['Kịch bản','✍️'],['Quay','🎥'],['Dựng','✂️'],['Sau đăng','📈'],['Chung','📝']];
-const jIc=st=>(JST.find(x=>x[0]===st)||JST[5])[1];
+const JST=[['Tìm insight','🔍'],['Ý tưởng','💡'],['Kịch bản','✍️'],['Quay','🎥'],['Dựng','✂️'],['Sau đăng','📈'],['Chung','📝']];
+const jIc=st=>(JST.find(x=>x[0]===st)||['','📝'])[1];
 function journal(){ const ALL=S.data.journal||[], P=S.data.projects, pc=id=>P.find(x=>x.id===id), f=S.jst||'';
   const J=f?ALL.filter(j=>(j.stage||'Chung')===f):ALL, n=ALL.filter(j=>j.views).length;
   return `<div class="row" style="margin-bottom:10px"><span class="small muted grow">Ghi lại trong lúc làm: lên ý tưởng, viết kịch bản, quay, dựng, sau khi đăng. Mỗi lần ghi gồm Bối cảnh (đang làm gì, gặp gì) và Bài học rút ra.</span><button class="btn pri" onclick="openJ()">＋ Ghi nhật ký</button></div>
