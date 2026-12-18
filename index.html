@@ -896,8 +896,11 @@ window.swap = async (a,b) => { const A=S.data.pillars.find(x=>x.id===a), B=S.dat
 
 /* ---------- scripts ---------- */
 function scripts(){
-  const L=S.data.scripts.filter(s=>s.status==='Approved');
-  return header('Kịch bản','Kịch bản đã chốt. Bấm 1 dòng để đọc hoặc ✏️ sửa.')+`<div class="card" style="padding:6px 8px;overflow-x:auto">${L.length?`<table><tr><th>Mã KB</th><th>Video</th><th>Bản</th><th>Trạng thái</th><th>Tạo</th><th>Duyệt</th><th>Video</th></tr>
+  // chị Oanh 18/12: tách 2 nhóm — Chờ quay (chưa quay) / Đã lên video (đã quay trở đi)
+  const PRE=['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting','Script Review','Script Approved','To Film','Paused','Blocked'];
+  const stg=s=>S.data.projects.find(x=>x.id===s.project_id)?.stage||'', SF={wait:['🎬 Chờ quay',s=>PRE.includes(stg(s))],done:['✅ Đã lên video',s=>!PRE.includes(stg(s))]};
+  const ALL=S.data.scripts.filter(s=>s.status==='Approved'), f=S.scF||'wait', L=ALL.filter(SF[f][1]);
+  return header('Kịch bản','Kịch bản đã chốt. Bấm 1 dòng để đọc hoặc ✏️ sửa.')+`<div class="row" style="margin:0 0 8px">${Object.entries(SF).map(([k,[n,fn]])=>`<button class="btn sm ${k===f?'pri':'ghost'}" onclick="S.scF='${k}';render()">${n} (${ALL.filter(fn).length})</button>`).join(' ')}</div><div class="card" style="padding:6px 8px;overflow-x:auto">${L.length?`<table><tr><th>Mã KB</th><th>Video</th><th>Bản</th><th>Trạng thái</th><th>Tạo</th><th>Duyệt</th><th>Video</th></tr>
    ${L.map(s=>`<tr class="click" onclick="viewSc('${s.id}')"><td class="code">${esc(s.script_code||'')}</td><td>${esc(s.content_projects?.display_name)}</td><td>v${s.version}</td><td>${scriptChip(s.status)}</td><td class="small">${fmt(s.created_at.slice(0,10))}</td><td class="small">${s.approved_at?fmt(s.approved_at.slice(0,10)):'—'}</td><td>${S.data.pubs.filter(v=>v.project_id===s.project_id).map(v=>`<a href="${safeUrl(v.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${v.platform}">${v.platform==='Khác'?'🔗':v.platform[0]}↗</a>`).join(' ')||'—'}</td></tr>`).join('')}</table>`:empty('📝','Chưa có kịch bản nào.<br>Ghi ý tưởng → ✅ Chốt ý tưởng → 🎬 Sản xuất ngay.')+'<div style="text-align:center;margin-bottom:14px">'+newBtn+'</div>'}</div>`;
 }
 
