@@ -385,23 +385,21 @@ function dashMain(){
   const pipe=GROUPS.slice(0,5).map(([g,st])=>`<div onclick="go('studio')"><b>${P.filter(p=>st.includes(p.stage)).length}</b><span>${g}</span></div>`).join('');
   const DOW=['CHỦ NHẬT','THỨ HAI','THỨ BA','THỨ TƯ','THỨ NĂM','THỨ SÁU','THỨ BẢY'][new Date(t+'T00:00:00Z').getUTCDay()];
   const dl=open.filter(x=>x.due_date&&x.due_date>t&&x.due_date<=wk).slice(0,6);
+  // ponytail: phần phụ gập bằng <details>, nhớ mở/đóng trong phiên (S.fold)
+  const fold=(k,t,c)=>`<details class="card" style="padding:12px 16px" ${S.fold?.[k]?'open':''} ontoggle="(S.fold=S.fold||{})['${k}']=this.open"><summary style="cursor:pointer;font-weight:700">${t}</summary><div style="margin-top:10px">${c}</div></details>`;
   return `
-  <div class="hero"><div class="eyebrow">${DOW} · ${fmt(t)}</div><h2>Chào chị Oanh! 👋</h2>
+  <div class="grid" style="align-content:start;max-width:820px">
+    <div class="card"><h3 class="sec">☀️ Việc hôm nay <span class="muted small">${fmt(t)}</span></h3>${todayT.length||!(pend.length+idl.length)?tl(todayT,'🌿','Hôm nay không có việc đến hạn'):''}${pend.length+idl.length?`<div class="muted small" style="margin:10px 0 4px">Đang chờ chị (chưa có hạn)</div><div class="list">${idl.map(ideaTask).join('')}${pend.map(taskRow).join('')}</div>`:''}</div>
+    <div class="card"><h3 class="sec">🎬 Tiến độ sản xuất</h3><div class="pipeline">${pipe}</div></div>
+    ${late.length?fold('late',`<span style="color:var(--block)">⏰ Quá hạn (${late.length})</span>`,tl(late)):''}
+    ${review.length?fold('rev',`📝 Chờ chị duyệt (${review.length})`,`<div class="list">${review.map(p=>`<div style="cursor:pointer" onclick="S.ideaF='done';go('queue')"><span class="code">${p.code}</span><span class="grow">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join('')}</div>`):''}
+    ${fold('week',`📊 Tuần này: ${pubWeek}/${goal} đã đăng · ${active.length} đang phát triển`,`<div class="hero"><div class="eyebrow">${DOW} · ${fmt(t)}</div><h2>Chào chị Oanh! 👋</h2>
     <p>Tuần này: <b>${pubWeek}/${goal}</b> video đã đăng · <b>${active.length}</b> đang phát triển</p>
     <div class="bar"><div style="width:${pct}%"></div></div>
     <div class="acts"><button class="btn pri" onclick="go('queue');setTimeout(()=>document.getElementById('i_kw')?.focus(),300)">＋ Ý tưởng mới</button><button class="btn ghost2" onclick="S.studioView='cal';go('studio')">Xem lịch →</button></div></div>
-  <div class="grid g4">${stat(active.length,'Đang phát triển','#3D2C58','queue')}${stat(review.length,'Đang viết kịch bản','#E8701A','scripts')}${stat(making.length,'Đang quay / dựng','#2E8C80','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#9A7410','studio')}</div>
-  <div class="g2e" style="margin-top:var(--sp)">
-    <div class="grid" style="align-content:start">
-      <div class="card"><h3 class="sec">☀️ Việc hôm nay <span class="muted small">${fmt(t)}</span></h3>${todayT.length||!(pend.length+idl.length)?tl(todayT,'🌿','Hôm nay không có việc đến hạn'):''}${pend.length+idl.length?`<div class="muted small" style="margin:10px 0 4px">Đang chờ chị (chưa có hạn)</div><div class="list">${idl.map(ideaTask).join('')}${pend.map(taskRow).join('')}</div>`:''}</div>
-      ${late.length?`<div class="card"><h3 class="sec" style="color:var(--block)">⏰ Quá hạn</h3>${tl(late)}</div>`:''}
-      ${review.length?`<div class="card"><h3 class="sec">📝 Chờ chị duyệt</h3><div class="list">${review.map(p=>`<div style="cursor:pointer" onclick="S.ideaF='done';go('queue')"><span class="code">${p.code}</span><span class="grow">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join('')}</div></div>`:''}
-      <div class="card"><h3 class="sec">🎬 Tiến độ sản xuất</h3><div class="pipeline">${pipe}</div></div>
-    </div>
-    <div class="grid" style="align-content:start">
-      <div class="card"><h3 class="sec">🤖 Hoạt động của trợ lý</h3>${E.filter(e=>e.source!=='web').slice(0,6).map(evRow).join('')||empty('💬','Khi em cập nhật từ Telegram, hoạt động sẽ hiện ở đây')}</div>
-      <div class="card"><h3 class="sec">📅 Hạn sắp tới</h3>${dl.length||soon.length?`<div class="list">${soon.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><b style="color:var(--action-dk);min-width:44px">${fmt(p.target_publish_date)}</b><span class="grow">Đăng ${p.publish_time||''} · ${esc(p.display_name)}</span></div>`).join('')}${dl.map(taskRow).join('')}</div>`:empty('🗓️', R.configured?'7 ngày tới chưa có hạn nào':'Chưa cấu hình lịch đăng — bấm ⚙ để cài')}</div>
-    </div>
+  <div class="grid g4">${stat(active.length,'Đang phát triển','#3D2C58','queue')}${stat(review.length,'Đang viết kịch bản','#E8701A','scripts')}${stat(making.length,'Đang quay / dựng','#2E8C80','studio')}${stat(soon.length,'Sắp đăng (7 ngày)','#9A7410','studio')}</div>`)}
+    ${fold('dl','📅 Hạn sắp tới',`${dl.length||soon.length?`<div class="list">${soon.map(p=>`<div style="cursor:pointer" onclick="openP('${p.id}')"><b style="color:var(--action-dk);min-width:44px">${fmt(p.target_publish_date)}</b><span class="grow">Đăng ${p.publish_time||''} · ${esc(p.display_name)}</span></div>`).join('')}${dl.map(taskRow).join('')}</div>`:empty('🗓️', R.configured?'7 ngày tới chưa có hạn nào':'Chưa cấu hình lịch đăng — bấm ⚙ để cài')}`)}
+    ${fold('act','🤖 Hoạt động của trợ lý',`${E.filter(e=>e.source!=='web').slice(0,6).map(evRow).join('')||empty('💬','Khi em cập nhật từ Telegram, hoạt động sẽ hiện ở đây')}`)}
   </div>`;
 }
 const evRow = e => `<div class="row small" style="padding:6px 0;border-bottom:1px dashed var(--line)"><span class="muted" style="min-width:40px">${new Date(e.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span><span class="code">${e.content_projects?.code||''}</span><span class="grow">${e.kind==='stage'?`${VI[e.from_stage]||'—'} → <b>${VI[e.to_stage]}</b>`:e.kind==='created'?'Tạo dự án mới':e.kind==='publish_date'?'Đổi ngày đăng '+esc(e.note):esc(e.note||e.kind)}</span><span class="muted">${fmt(e.created_at.slice(0,10))}</span></div>`;
