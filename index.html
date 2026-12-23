@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
 <meta name="apple-mobile-web-app-title" content="Tí hon Studio"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#3D2C58">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Newsreader:ital,wght@1,600&family=Public+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Design tokens – brAIn: Deep Purple · Bright Orange · Soft Mint · Warm Yellow · Warm Ivory */
@@ -797,10 +797,34 @@ Kênh: ${r.creator||'?'} · Lượt xem: ${r.views??'?'}${r.transcript?`\n\nTRAN
 PHÂN TÍCH CỦA MÌNH:
 ${RVF.map(([k,l])=>`${l}: ${r[k]||'(chưa ghi)'}`).join('\n')}`;
   promptModal('🤖 Nhờ AI phân tích video',prompt,'Dán vào ChatGPT. Có kết quả thì bấm ✏️ Sửa, dán vào ô “AI phân tích”.'); };
+/* ---------- brandboard: màu đọc từ nhóm 🎨 Mã màu (theo tên), sửa mã ở đó là bảng đổi theo ---------- */
+const BB=[['Kem giấy','#FFF6E5'],['Vàng nắng','#F6C85F'],['Cam mật','#EE8A3C'],['Hồng đào','#F9D3B4'],['Xanh rêu','#5E6B3A'],['Nâu gỗ','#4A3223']];
+function brandView(){ const K=S.data.kit||[], [kem,vang,cam,dao,reu,nau]=BB.map(([n,h])=>K.find(x=>x.grp===5&&x.title===n&&x.color)?.color||h);
+  const T="font-family:'Newsreader',serif;font-style:italic;font-weight:600", P="font-family:'Public Sans',sans-serif";
+  const logo=`<svg viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Logo đề xuất: mặt trời mọc trên trang sách mở"><circle cx="60" cy="60" r="60" fill="${dao}"/><circle cx="60" cy="50" r="19" fill="${cam}"/><path d="M60 64C48 54 32 53 20 57v32c12-4 28-3 40 7z" fill="${kem}"/><path d="M60 64c12-10 28-11 40-7v32c-12-4-28-3-40 7z" fill="${vang}"/><path d="M60 64v32" stroke="${nau}" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const fr=(bg,body,cap)=>`<div style="flex:1 1 150px;max-width:210px"><div style="aspect-ratio:9/16;border-radius:14px;background:${bg};position:relative;overflow:hidden">${body}</div><div class="small muted" style="margin-top:6px">${cap}</div></div>`;
+  const who=`<div style="position:absolute;left:50%;top:40%;width:34%;aspect-ratio:1;border-radius:50%;background:${kem};transform:translateX(-50%)"></div><div style="position:absolute;left:14%;right:14%;top:62%;bottom:0;border-radius:50% 50% 0 0;background:${kem}"></div>`;
+  const li=L=>`<ul style="margin:6px 0 0;padding-left:18px">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  return `<div class="card" id="brandboard" style="margin-bottom:var(--sp)"><h3 class="sec">📌 Brandboard</h3>
+  <div style="background:${kem};color:${nau};border-radius:14px;padding:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">${logo}<div class="grow" style="min-width:200px"><div style="${T};font-size:28px;line-height:1.15">Kiều Oanh</div><div style="${P};font-weight:700;color:${reu}">Người đọc tí hon</div><div style="margin-top:6px">Đọc để hiểu trẻ, hiểu mình và cùng nhau lớn lên</div><div class="small" style="margin-top:4px"><b>Ấm · Sâu · Thật</b> (logo là bản đề xuất)</div></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:14px 0">${BB.map(([n],i)=>{const c=[kem,vang,cam,dao,reu,nau][i];return `<button onclick="copyTxt('${c}')" title="Copy ${c}" style="border:1px solid #0002;border-radius:12px;padding:0;overflow:hidden;background:#fff;cursor:pointer;text-align:left"><span style="display:block;height:54px;background:${c}"></span><span class="small" style="display:block;padding:6px 8px"><b>${n}</b><br>${c}</span></button>`;}).join('')}</div>
+  <div class="g2e"><div><b>Chữ</b>
+    <div style="${T};font-size:26px;line-height:1.2;margin-top:6px">Cha mẹ nuôi dưỡng nội lực</div><div class="small muted">Tiêu đề: <b>NeoRomantic</b>, tối đa 2 dòng</div>
+    <div style="${P};font-size:17px;font-weight:600;margin-top:10px">Con cần một người lắng nghe</div><div class="small muted">Phụ đề: <b>Public Sans</b>, màu Kem giấy, viền Nâu gỗ</div>
+    <div style="${P};font-size:20px;font-weight:800;margin-top:10px"><span style="background:${vang};color:${nau};padding:2px 8px;border-radius:6px">ĐỦ CỐ GẮNG</span></div><div class="small muted">Từ khoá: <b>Cromulent</b>, 1–3 từ, chữ Nâu gỗ trên nền Vàng nắng</div>
+    <div class="small muted" style="margin-top:8px">Mẫu trên dùng font gần giống. Font thật chọn trong CapCut.</div></div>
+  <div><b>Hình ảnh</b>${li(['Nói trước máy, cạnh cửa sổ, ánh sáng ấm và mềm','Hậu cảnh gọn: sách, gỗ, một chậu cây','Áo trơn màu kem, be, nâu, rêu hoặc cam đất','Chèn cảnh thật: tay lật sách, góc đọc, mẹ con chơi','Bé lên hình từ sau lưng, bàn tay hoặc góc nghiêng xa; hạn chế rõ mặt','Dấu hiệu lặp lại mỗi video: một cuốn sách trên tay'])}
+    <div style="margin-top:10px"><b>Tránh</b>${li(['Bộ lọc xanh lạnh, chữ neon','Quá 2 font hoặc quá 3 màu trong một khung','Chữ trắng mảnh đặt trên da hoặc áo sọc'])}</div></div></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+   ${fr(dao,`${who}<div style="position:absolute;left:8%;right:8%;top:14%;text-align:center;${T};font-size:21px;line-height:1.15;color:${nau}">Khi con nói “con không làm được”</div>`,'Ảnh bìa: tiêu đề ở phần trên, không che mặt')}
+   ${fr(reu,`${who}<div style="position:absolute;left:8%;right:14%;top:68%;text-align:center;${P};font-weight:700;font-size:13px;color:${nau}">con cần được <span style="background:${vang};padding:0 4px;border-radius:4px">LẮNG NGHE</span></div>`,'Nói trước máy: phụ đề ngang ngực, nhấn 1 từ khoá')}
+   ${fr(kem,`<div style="position:absolute;inset:10% 9% 34%;border-radius:12px;background:${vang};display:grid;place-items:center;font-size:44px">📖</div><div style="position:absolute;left:9%;right:9%;top:70%;${T};font-size:17px;line-height:1.2;color:${nau}">“Trích dẫn sách”</div>`,'Trích sách: ảnh thật trên nền Kem giấy')}
+  </div></div>`; }
 /* ---------- bộ dựng (bảng edit_kit): đồ dùng ngay khi dựng ---------- */
 const KIT_G=[['🔤','Font chữ','Tên font','Dùng cho tiêu đề / phụ đề, mã màu…'],['🎣','Hook dùng ngay','Câu hook','Hợp với loại video nào'],['🖼','Nguồn ảnh / video','Tên trang','Miễn phí? Cần ghi nguồn?'],['🎵','Nhạc & âm thanh','Tên bài / hiệu ứng','Dùng khi nào'],['🎬','Template & preset CapCut','Tên template','Thông số xuất, cách dùng'],['🎨','Mã màu','Tên màu','Dùng cho chữ / nền / viền…'],['🪄','Prompt tạo ảnh AI','Tên prompt','Dán toàn văn prompt (📋 copy cả đoạn)']];
 function kitView(){ const K=S.data.kit||[];
   return `<p class="small muted" style="margin:0 0 12px">Mở khi dựng video: bấm 📋 để copy, bấm link để mở nguồn. "+ Thêm" để bổ sung, 🗑 để xoá.</p>
+  ${brandView()}
   <div class="g2e">${KIT_G.map(([ic,g],gi)=>{ const L=K.filter(x=>x.grp===gi); return `<div class="card"><div class="row"><h3 class="sec grow">${ic} ${esc(g)}</h3>${gi===5&&L.length?`<button class="btn sm ghost" onclick="kitPalette()">🖼 Ảnh bảng màu</button>`:''}<button class="btn sm ghost" onclick="openKit(${gi})">+ Thêm</button></div><div class="list">${L.length?L.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start">${x.color?`<span title="${x.color}" style="flex:none;width:36px;height:36px;border-radius:8px;border:1px solid #0002;background:${x.color}"></span>`:''}<div class="grow"><b>${esc(x.title)}</b>${x.color?` <code class="small">${x.color}</code>`:''}${x.img?`<img src="${x.img}" alt="${esc(x.title)}" style="display:block;max-width:100%;max-height:220px;border-radius:8px;margin:6px 0">`:''}${x.detail?(gi===6?`<div class="small clamp2" title="Bấm để mở/gập" onclick="this.classList.toggle('clamp2')" style="cursor:pointer;white-space:pre-wrap">${esc(x.detail)}</div>`:`<div class="small">${esc(x.detail)}</div>`):''}${x.url?`<div class="small"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//,'').slice(0,50))}</a></div>`:''}</div><button class="btn sm ghost" title="Copy" onclick="copyTxt(this.dataset.n)" data-n="${esc(x.color||(gi===6&&x.detail)||x.title)}">📋</button><button class="btn sm ghost" title="Sửa" onclick="openKit(${gi},'${x.id}')">✏️</button><button class="btn sm ghost" title="Xoá" onclick="delRow('edit_kit','${x.id}',this.dataset.n)" data-n="${esc(x.title)}">🗑</button></div>`).join(''):'<div class="small muted">Chưa có mục nào.</div>'}</div></div>`; }).join('')}</div>`; }
 window.copyTxt=async t=>{ try{await navigator.clipboard.writeText(t);}catch(e){} toast('Đã copy ✓'); };
 let KIMG=null;
