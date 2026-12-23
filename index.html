@@ -230,7 +230,25 @@ const empty = (e,t) => `<div class="empty"><span class="e">${e}</span>${t}</div>
 window.toast = (m,err) => { const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=m; document.body.append(t); setTimeout(()=>t.remove(),2600); };
 
 async function q(p){ const {data,error}=await p; if(error){toast('Lỗi: '+error.message,1); throw error;} return data; }
+// Ghi chú đọc + affiliate của sách: tự lưu khi gõ (iOS không luôn bắn sự kiện change khi bấm Đóng)
+const RD=[['read_surprise','😮 Điều khiến mình bất ngờ','Quan điểm, chi tiết làm mình nghĩ khác đi (kèm trang nếu nhớ)'],['read_disagree','🤔 Điều mình không đồng tình','Chỗ nào chưa thuyết phục? Vì sao?'],['read_try','🌱 Điều muốn thử với con','Sẽ thử gì, lúc nào? Thử rồi thì con phản ứng ra sao?']];
+const ANG=[['Vấn đề','Phụ huynh đang vướng chuyện gì?'],['Quan điểm','Điều người lớn hay hiểu sai'],['Trải nghiệm','Tình huống thật khiến mình nhìn con khác đi'],['Kiến thức','Tác giả giải thích điều gì?'],['Ứng dụng','Cách mình thử áp dụng với con'],['Phản biện','Điều mình chưa đồng tình với sách'],['Review','Sách hợp với ai, không hợp với ai?'],['Chuyển đổi','Đang gặp vấn đề này thì vì sao nên đọc?']];
+const bkParse=(k,x)=>{ x=x.trim(); if(!x) return null;
+  if(k==='aff_link'){ if(!/^https:\/\/\S+$/i.test(x)) throw 'Link cần bắt đầu bằng https://'; return x; }
+  if(k==='aff_price'){ const n=+x.replace(/[.,\s₫đ]/gi,''); if(!Number.isInteger(n)||n<0||n>1e8) throw 'Giá chỉ gồm số, vd 120000'; return n; }
+  if(k==='aff_rate'){ const n=+x.replace('%','').replace(',','.'); if(!(n>=0&&n<=100)) throw 'Hoa hồng từ 0 đến 100%'; return n; }
+  return x; };
+const vnd=n=>(+n).toLocaleString('vi-VN')+'đ';
+const BK={}; let bkT, bkP=Promise.resolve();
+const bkMsg=(t,bad)=>document.querySelectorAll('.bkmsg').forEach(e=>{e.textContent=t;e.style.color=bad?'var(--block)':'';});
+window.bkSet=(id,k,el)=>{ if(el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+  let v; try{ v=bkParse(k,el.value); }catch(m){ if(BK[id]) delete BK[id][k]; return bkMsg('⚠️ Chưa lưu: '+m,1); }
+  const b=S.data.books.find(x=>x.id===id); if(b) b[k]=v; (BK[id]=BK[id]||{})[k]=v; bkMsg('Đang lưu…'); clearTimeout(bkT); bkT=setTimeout(bkFlush,700); };
+const bkFlush=()=>{ clearTimeout(bkT); return bkP=bkP.then(async()=>{ for(const id of Object.keys(BK)){ const v=BK[id]; delete BK[id]; if(!Object.keys(v).length) continue;
+  try{ await q(sb.from('books').update(v).eq('id',id)); if(!BK[id]) bkMsg('Đã lưu ✓'); }catch(e){ BK[id]={...v,...BK[id]}; bkMsg('⚠️ Chưa lưu được, kiểm tra mạng rồi gõ lại',1); } } }); };
+document.addEventListener('visibilitychange',()=>document.hidden&&bkFlush());
 async function load(){
+  await bkFlush();
   const [projects,tasks,pillars,books,scripts,events,rules,pb,pubs,refs,ideas,tips,journal,kit] = await Promise.all([
     q(sb.from('project_overview').select('*').order('code')),
     q(sb.from('tasks').select('*, content_projects(code,display_name)').order('due_date',{nullsFirst:false})),
@@ -442,7 +460,7 @@ function queue(){
    <button class="btn pri" style="margin-top:10px" onclick="addIdea()">Lưu ý tưởng</button></div>
   <div class="row" style="margin:16px 0 8px"><h3 class="sec" style="margin:0">Ý tưởng</h3><div class="grow"></div>${Object.entries(IF).map(([k,[t,fn]])=>`<button class="btn sm ${k===f?'pri':'ghost'}" onclick="S.ideaF='${k}';render()">${t} (${ALLI.filter(fn).length})</button>`).join(' ')}</div>
   ${I.length?I.map(i=>{const v=f==='done'?pendV(i):[];return `<div class="card" style="margin-bottom:10px">
-    <div class="row"><span class="code">${i.code}</span>${ideaChip(i.status)}<div class="grow"></div><span class="small muted">${fmt(i.noted_on)}</span></div>
+    <div class="row"><span class="code">${i.code}</span>${ideaChip(i.status)}${i.angle?`<span class="small muted">🎯 ${esc(i.angle)}</span>`:''}<div class="grow"></div><span class="small muted">${fmt(i.noted_on)}</span></div>
     <h3 style="margin:6px 0">${esc(i.keyword)}</h3>${i.thought?`<p class="small clamp" style="white-space:pre-wrap;margin:4px 0">${esc(i.thought)}</p>${more(i.thought)}`:''}${i.direction?`<p class="small muted" style="margin:4px 0">➜ ${esc(i.direction)}</p>`:''}${i.quote?`<blockquote class="small" style="white-space:pre-wrap;margin:6px 0;padding:6px 10px;border-left:3px solid #e8892b;background:rgba(232,137,43,.08)"><div class="clamp">📖 ${esc(i.quote)}</div>${more(i.quote)}${i.book_id?`<br><span class="muted">— ${esc(bookName(i.book_id))}</span>`:''}</blockquote>`:''}
     ${v.map(p=>`<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;border-radius:10px;background:var(--bg)"><span class="code">${p.code}</span>${chip(p.stage)}<div class="grow"></div><button class="btn sm pri" onclick="produceNow('${p.code}')">💬 Thảo luận kịch bản</button><button class="btn sm" onclick="scFinal('${p.code}')">✅ Chốt kịch bản</button></div>`).join('')}
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
@@ -467,7 +485,7 @@ const promptModal=(title,text,note)=>{ PM_LINK=title.includes('Script Lab')?GPT_
 window.copyGo=async()=>{const t=$('#pm_t'); try{await navigator.clipboard.writeText(t.value);}catch(e){t.select();document.execCommand('copy');} toast('Đã sao chép ✓'); window.open(PM_LINK,'_blank'); };
 window.discussIdea=async id=>{const i=S.data.ideas.find(x=>x.id===id);
   if(i.status==='New'){ await q(sb.from('ideas').update({status:'Discussing',updated_at:new Date().toISOString()}).eq('id',id)); await load(); render(); }
-  promptModal('💬 Idea Lab · '+i.code, fill(IDEA_PROMPT,{idea_id:i.code,keyword:i.keyword,personal_thought:i.thought,initial_direction:i.direction,quote:i.quote,book:bookName(i.book_id)||'Chưa chọn – hãy đề xuất 2–3 cuốn',book_list:S.data.books.map(b=>bookName(b.id)).join('; '),insight:(b=>b&&b.insight_pain?`Ai: ${b.insight_who||'?'} | Nỗi đau: ${b.insight_pain} | Mong muốn: ${b.insight_want||'?'}`:'')(S.data.books.find(x=>x.id===i.book_id))}),
+  promptModal('💬 Idea Lab · '+i.code, fill(IDEA_PROMPT,{idea_id:i.code,keyword:i.keyword,personal_thought:i.thought,initial_direction:[i.angle&&'Góc khai thác: '+i.angle,i.direction].filter(Boolean).join('. '),quote:i.quote,book:bookName(i.book_id)||'Chưa chọn – hãy đề xuất 2–3 cuốn',book_list:S.data.books.map(b=>bookName(b.id)).join('; '),insight:(b=>b?[b.insight_pain&&`Ai: ${b.insight_who||'?'} | Nỗi đau: ${b.insight_pain} | Mong muốn: ${b.insight_want||'?'}`,...RD.map(([k,l])=>b[k]&&`Ghi chú đọc – ${l}: ${b[k]}`)].filter(Boolean).join('\n'):'')(S.data.books.find(x=>x.id===i.book_id))}),
    'Mở chat MỚI trong Project “Kiều Oanh – Người đọc tí hon”, dán vào. Khi chị nói “CHỐT Ý TƯỞNG”, ChatGPT viết Creative Brief; chị chép Brief vào nút ✅ Chốt ý tưởng.'); };
 window.editIdea=id=>{const i=S.data.ideas.find(x=>x.id===id);
   const bo='<option value="">— Sách (nếu có) —</option>'+S.data.books.map(b=>`<option value="${b.id}" ${b.id===i.book_id?'selected':''}>${esc(b.title)}</option>`).join('');
@@ -477,9 +495,10 @@ window.editIdea=id=>{const i=S.data.ideas.find(x=>x.id===id);
    <label class="f">Định hướng phát triển video</label><input class="in" id="e_dir" value="${esc(i.direction||'')}">
    <label class="f">📖 Trích dẫn từ sách</label><textarea class="in" id="e_qt" rows="4" placeholder="Dán nguyên văn câu tác giả, kèm chương/trang nếu nhớ">${esc(i.quote||'')}</textarea>
    <label class="f">Sách</label><select class="in" id="e_book">${bo}</select>
+   <label class="f">🎯 Góc khai thác</label><select class="in" id="e_ang"><option value="">— Chưa chọn —</option>${ANG.map(([a,h])=>`<option value="${a}" ${a===i.angle?'selected':''}>${a} – ${h}</option>`).join('')}</select>
    <div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px"><button class="btn ghost" onclick="closeLayer()">Huỷ</button><button class="btn pri" onclick="saveIdea('${i.id}')">Lưu</button></div></div>`; };
 window.saveIdea=async id=>{const k=$('#e_kw').value.trim(); if(!k) return toast('Chị nhập từ khoá',1);
-  await q(sb.from('ideas').update({keyword:k,thought:$('#e_th').value.trim()||null,direction:$('#e_dir').value.trim()||null,quote:$('#e_qt').value.trim()||null,book_id:$('#e_book').value||null,updated_at:new Date().toISOString()}).eq('id',id)); closeLayer(); toast('Đã lưu ✓'); refresh(); };
+  await q(sb.from('ideas').update({keyword:k,thought:$('#e_th').value.trim()||null,direction:$('#e_dir').value.trim()||null,quote:$('#e_qt').value.trim()||null,book_id:$('#e_book').value||null,angle:$('#e_ang').value||null,updated_at:new Date().toISOString()}).eq('id',id)); closeLayer(); toast('Đã lưu ✓'); refresh(); };
 window.lockIdeaForm=id=>{const i=S.data.ideas.find(x=>x.id===id);
   $('#layer').innerHTML=`<div class="scrim" onclick="closeLayer()"></div><div class="modal"><h3>✅ Chốt ${i.code}</h3>
    <label class="f">Tên video</label><input class="in" id="l_name" value="${esc(i.keyword)}">
@@ -528,7 +547,7 @@ function myTasks(){
 }
 
 /* ---------- project drawer ---------- */
-window.closeLayer = () => { $('#layer').innerHTML=''; document.body.style.overflow=''; };
+window.closeLayer = () => { const bk=$('#layer .bkmsg')?.textContent; $('#layer').innerHTML=''; document.body.style.overflow=''; if(bk){ bkFlush(); if(S.page==='lib') render(); } };
 const PLAT = {TikTok:'#111',Instagram:'#C13584',Facebook:'#1877F2',YouTube:'#FF0000','Khác':'#837A8D'};
 const detectPf = u => /tiktok\.com/i.test(u)?'TikTok':/instagram\.com|instagr\.am/i.test(u)?'Instagram':/facebook\.com|fb\.watch|fb\.com/i.test(u)?'Facebook':/youtube\.com|youtu\.be/i.test(u)?'YouTube':'Khác';
 const ytId = u => (u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)||[])[1];
@@ -885,15 +904,20 @@ window.tickCheck=k=>{ const st=JSON.parse(localStorage.ndt_check||'{}'); st[k]=!
 const INS=[['who','👥 Ai muốn nghe cuốn này?','Họ là ai, đang ở hoàn cảnh nào? VD: mẹ có con 3–6 tuổi, đi làm, tối mới gặp con'],['pain','😣 Nỗi đau / vấn đề họ đang gặp','Điều khiến họ mệt, lo, bế tắc… (càng cụ thể càng tốt, dùng lời của họ)'],['want','✨ Mong muốn của họ','Họ muốn điều gì thay đổi? Sau khi nghe video họ mong có gì?'],['notes','📝 Ghi chú / bằng chứng','Câu nói thật của phụ huynh, bình luận, câu hỏi hay gặp…'],['src','🔗 Nguồn','Lấy insight từ đâu? Mỗi nguồn 1 dòng: link bài/nhóm FB, video, khảo sát, trò chuyện với ai…']];
 window.openFlow=id=>{ const b=S.data.books.find(x=>x.id===id), I=(S.data.ideas||[]).filter(i=>i.book_id===id), P=S.data.pb.filter(x=>x.book_id===id).map(x=>S.data.projects.find(p=>p.id===x.project_id)).filter(Boolean);
   const done=[!!b.insight_pain, I.length>0, I.some(i=>i.status==='Selected'), P.some(p=>!['Ready for Production','Idea Selected','Exploring','Awaiting Owner Feedback','Angle Approved','Scriptwriting'].includes(p.stage))];
+  const angN=a=>I.filter(i=>i.angle===a&&i.status!=='Archived').length;
   const st=(n,t)=>`<div class="row" style="gap:8px;margin:0 0 8px"><span class="chip" style="background:${done[n-1]?'var(--mint-50,#E6F7F0)':'var(--bg)'}">${done[n-1]?'✓':n}</span><b>${t}</b></div>`;
-  $('#layer').innerHTML=`<div class="sheet"><div class="sheet-h"><div class="grow"><b>📖 ${esc(b.title)}</b><div class="small muted">${esc(b.author||'')} · Quy trình 4 bước</div></div><button class="btn sm ghost" onclick="closeLayer()">✕ Đóng</button></div><div class="sheet-b">
-   <section class="step">${st(1,'Tìm insight người nghe')}
+  $('#layer').innerHTML=`<div class="sheet"><div class="sheet-h"><div class="grow"><b>📖 ${esc(b.title)}</b><div class="small muted">${esc(b.author||'')} · Quy trình 4 bước · <span class="bkmsg"></span></div></div><button class="btn sm ghost" onclick="closeLayer()">✕ Đóng</button></div><div class="sheet-b">
+   <section class="step"><b>📓 Ghi chú khi đọc</b> <span class="small muted">· tự lưu khi gõ</span>
+   ${RD.map(([k,l,ph])=>`<label class="f" for="bk_${k}">${l}</label><textarea class="in" id="bk_${k}" rows="2" style="overflow:hidden;resize:none" oninput="bkSet('${id}','${k}',this)" placeholder="${ph}">${esc(b[k]||'')}</textarea>`).join('')}
+   </section><section class="step">${st(1,'Tìm insight người nghe')}
    ${b.insight_pain&&!S.insEdit?.[id]?`${INS.map(([k,l])=>`<div class="f">${l}</div><div style="white-space:pre-wrap;word-break:break-word;line-height:1.55;padding:2px 0 10px">${esc(b['insight_'+k]||'—')}</div>`).join('')}
    <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" onclick="aiInsight('${id}')">🤖 Nhờ AI gợi ý insight</button><div class="grow"></div><button class="btn sm pri" onclick="(S.insEdit=S.insEdit||{})['${id}']=1;openFlow('${id}')">✏️ Sửa insight</button></div>`
    :`${INS.map(([k,l,ph])=>`<label class="f">${l}</label><textarea class="in" id="fi_${k}" rows="3" style="overflow:hidden;resize:none" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" placeholder="${ph}">${esc(b['insight_'+k]||'')}</textarea>`).join('')}
    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="aiInsight('${id}')">🤖 Nhờ AI gợi ý insight</button><div class="grow"></div>${b.insight_pain?`<button class="btn sm ghost" onclick="delete S.insEdit['${id}'];openFlow('${id}')">Huỷ</button>`:''}<button class="btn sm pri" onclick="saveInsight('${id}')">💾 Lưu insight</button></div>`}
    </section><section class="step">${st(2,'Xác định ý tưởng + thông điệp')}
-   ${b.insight_pain?`${I.map(i=>`<div class="row" style="gap:6px;padding:6px 0;border-top:1px solid var(--line)"><span class="code">${i.code}</span><span class="grow small">${esc(i.keyword)}</span>${ideaChip(i.status)}</div>`).join('')}
+   ${b.insight_pain?`${I.map(i=>`<div class="row" style="gap:6px;padding:6px 0;border-top:1px solid var(--line)"><span class="code">${i.code}</span><span class="grow small">${esc(i.keyword)}${i.angle?` <span class="muted">· ${esc(i.angle)}</span>`:''}</span>${ideaChip(i.status)}</div>`).join('')}
+     <div class="f" style="margin-top:12px"><b>🎯 8 góc khai thác</b> <span class="small muted">· đã có ý tưởng ${ANG.filter(([a])=>angN(a)).length}/8 góc</span></div>
+     ${ANG.map(([a,h])=>`<label class="row" style="padding:7px 0;border-top:1px solid var(--line);cursor:pointer"><input type="radio" name="fi_ang" value="${a}"><span class="grow small"><b>${a}</b> <span class="muted">– ${h}</span></span>${angN(a)?`<span class="chip" style="background:var(--mint-50)">✓ ${angN(a)}</span>`:''}</label>`).join('')}
      <label class="f">Từ khoá / ý tưởng</label><input class="in" id="fi_kw" placeholder="VD: Con không chịu chia sẻ đồ chơi">
      <label class="f">Thông điệp muốn nói</label><textarea class="in" id="fi_msg" rows="2" placeholder="1 câu: người xem nhận được điều gì?"></textarea>
      <button class="btn sm pri" style="margin-top:8px" onclick="flowIdea('${id}')">＋ Tạo ý tưởng cho sách này</button>`
@@ -902,12 +926,16 @@ window.openFlow=id=>{ const b=S.data.books.find(x=>x.id===id), I=(S.data.ideas||
    <p class="small muted">${I.length?`Sang tab Ý tưởng: bấm 💬 Thảo luận (ChatGPT phản biện, đã kèm insight) rồi ✅ Chốt ý tưởng.`:'Chưa có ý tưởng.'}</p>${I.some(i=>!['Selected','Archived'].includes(i.status))?`<button class="btn sm" onclick="closeLayer();S.ideaF='open';go('queue')">💡 Mở tab Ý tưởng</button>`:''}
    </section><section class="step">${st(4,'Viết kịch bản')}
    ${P.length?P.map(p=>`<div class="row" style="gap:6px;padding:4px 0"><span class="code">${p.code}</span><span class="grow small">${esc(p.display_name)}</span>${chip(p.stage)}</div>`).join(''):'<p class="small muted">Chốt ý tưởng xong video sẽ hiện ở đây.</p>'}
-   </section></div></div>`; document.body.style.overflow='hidden'; document.querySelectorAll('#layer textarea[id^=fi_]').forEach(t=>t.dispatchEvent(new Event('input'))); };
+   </section><section class="step"><b>🛒 Affiliate</b> <span class="small muted">· tự lưu khi gõ</span>
+   <label class="f" for="bk_link">Link sản phẩm</label><input class="in" id="bk_link" type="url" inputmode="url" placeholder="https://…" value="${esc(b.aff_link||'')}" oninput="bkSet('${id}','aff_link',this)">
+   <div class="pair"><div><label class="f" for="bk_price">Giá bán (đ)</label><input class="in" id="bk_price" inputmode="numeric" placeholder="120000" value="${b.aff_price??''}" oninput="bkSet('${id}','aff_price',this)"></div><div><label class="f" for="bk_rate">Hoa hồng (%)</label><input class="in" id="bk_rate" inputmode="decimal" placeholder="10" value="${b.aff_rate??''}" oninput="bkSet('${id}','aff_rate',this)"></div></div>
+   ${b.aff_link?`<a class="btn sm ghost" style="margin-top:10px" href="${esc(b.aff_link)}" target="_blank" rel="noopener">Mở link ↗</a>`:''}
+   </section></div></div>`; document.body.style.overflow='hidden'; document.querySelectorAll('#layer textarea[id^=fi_]').forEach(t=>t.dispatchEvent(new Event('input'))); document.querySelectorAll('#layer textarea[id^=bk_]').forEach(t=>t.style.height=t.scrollHeight+'px'); };
 window.saveInsight=async(id,quiet)=>{ const v={insight_on:today()}; INS.forEach(([k])=>v['insight_'+k]=$('#fi_'+k).value.trim()||null);
   if(!v.insight_pain) return toast('Chị điền ít nhất phần nỗi đau',1);
   await q(sb.from('books').update(v).eq('id',id)); Object.assign(S.data.books.find(x=>x.id===id),v); if(S.insEdit) delete S.insEdit[id]; if(!quiet){toast('Đã lưu insight ✓'); openFlow(id);} };
 window.flowIdea=async id=>{ const k=$('#fi_kw').value.trim(); if(!k) return toast('Chị nhập ý tưởng',1);
-  await q(sb.from('ideas').insert({keyword:k,direction:$('#fi_msg').value.trim()||null,book_id:id,noted_on:today()})); toast('Đã tạo ý tưởng 💡'); await load(); render(); openFlow(id); };
+  await q(sb.from('ideas').insert({keyword:k,direction:$('#fi_msg').value.trim()||null,angle:$('input[name=fi_ang]:checked')?.value||null,book_id:id,noted_on:today()})); toast('Đã tạo ý tưởng 💡'); await load(); render(); openFlow(id); };
 window.aiInsight=id=>{ const b=S.data.books.find(x=>x.id===id), cur=INS.map(([k,l])=>`${l}: ${($('#fi_'+k)?.value??b['insight_'+k]??'').trim()||'(chưa ghi)'}`).join('\n');
   promptModal('🤖 Idea Lab · Insight người nghe',`INSIGHT MODE – Người đọc tí hon
 Kênh review sách storytelling cho phụ huynh. Trước khi lên ý tưởng video, tớ (Oanh) cần hiểu NGƯỜI MUỐN NGHE cuốn sách này.
@@ -930,6 +958,7 @@ function booksView(){
     <div class="row"><b class="grow" style="cursor:pointer" onclick="openFlow('${b.id}')">${esc(b.title)} <span class="small" style="color:var(--primary)">›</span></b><button class="btn sm ghost" title="Xoá" onclick="delRow('books','${b.id}','${esc(b.title).replace(/'/g,'')}')">✕</button></div>
     <div class="small muted">${esc(b.author||'Chưa rõ tác giả')}${P?' · '+esc(P.name):''}</div>
     <div class="row">${sel(b,'status',BOOK_ST.map(s=>`<option value="${s}" ${b.status===s?'selected':''}>${BOOK_VI[s]}</option>`).join(''))}${sel(b,'priority',[1,2,3].map(n=>`<option value="${n}" ${b.priority===n?'selected':''}>Ưu tiên ${PRI[n][0].toLowerCase()}</option>`).join(''))}<span class="small grow" style="text-align:right">🎬 <b>${cnt(b.id)}</b> video</span></div>
+    ${b.aff_link||b.aff_price!=null||b.aff_rate!=null?`<div class="small muted" style="margin-top:6px">🛒 ${[b.aff_price!=null?vnd(b.aff_price):'',b.aff_rate!=null?'hoa hồng '+String(b.aff_rate).replace('.',',')+'%':'',b.aff_link?'có link':'chưa có link'].filter(Boolean).join(' · ')}</div>`:''}
     <button class="btn sm ${b.insight_pain?'ghost':'pri'}" style="margin-top:8px;width:100%;justify-content:center" onclick="openFlow('${b.id}')">${b.insight_pain?'🧭 Xem quy trình (đã có insight)':'🧭 Bắt đầu: tìm insight người nghe'}</button></div>`}).join('')}</div>`
   :`<div class="card">${empty('📚','<b>Thư viện đang trống</b><br>Thêm cuốn chị đang đọc hoặc muốn review để gắn vào video.')}<div style="text-align:center"><button class="btn pri" onclick="openBook()">＋ Thêm cuốn đầu tiên</button></div></div>`}`;
 }
